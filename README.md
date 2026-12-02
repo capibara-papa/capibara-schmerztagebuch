@@ -1,12 +1,17 @@
 # Capibara-Schmerztagebuch 🩺
 
+<p align="center">
+  <img src="github_bilder/capibara_titel.png" alt="Das Capibara mit Kühlkissen auf dem Kopf schreibt in sein Schmerztagebuch" width="280"><br>
+  <sub>🎨 Maskottchen: mit ChatGPT (KI von OpenAI) erstellt</sub>
+</p>
+
 **Ich kann nicht programmieren. Trotzdem gibt es jetzt ein Schmerztagebuch, das genau so funktioniert, wie wir es brauchen.**
 Gebaut hat es eine KI. Ich habe gesagt, was ich will, und so lange „nee, anders“ gesagt, bis es gepasst hat.
 
 > 🤖 **Offen und ehrlich:** Jede Zeile Code, alle Tests und die Doku hat Claude (KI von Anthropic) geschrieben –
 > in meinem Auftrag und nach meinen Anweisungen. Die Ideen, Wünsche und Entscheidungen kommen von mir, ausprobiert
-> wird bei uns zu Hause. Sogar diesen Text hat Claude in meinem Namen geschrieben. Das App-Symbol kommt von einer
-> zweiten KI, ChatGPT.
+> wird bei uns zu Hause. Sogar diesen Text hat Claude in meinem Namen geschrieben. Das App-Symbol und die Capibaras
+> kommen von einer zweiten KI, ChatGPT.
 > **Code von Claude · Bilder von ChatGPT · Ideen, Wünsche und Entscheidungen von mir.**
 
 > ⚕️ **Kein Medizinprodukt.** Das Tagebuch hilft beim Aufschreiben und beim Arztgespräch. Es stellt keine Diagnosen,
@@ -20,6 +25,8 @@ Gebaut hat es eine KI. Ich habe gesagt, was ich will, und so lange „nee, ander
 
 ## Worum geht es?
 
+<img src="github_bilder/capi_ruecken.png" align="right" width="140" alt="Capibara hält sich den schmerzenden Rücken">
+
 Wer viel mit Schmerzen zu tun hat, wird beim Arzt gefragt: *Seit wann? Wo genau? Wie stark? Was hilft?*
 Und genau dann fällt einem nichts mehr ein. Dieses Tagebuch macht das Aufschreiben so leicht wie möglich –
 ein paar Tipper am Tag – und macht daraus einen übersichtlichen **Report für den Arzttermin**.
@@ -30,6 +37,8 @@ ein paar Tipper am Tag – und macht daraus einen übersichtlichen **Report für
 2. **Ganz eigenständig als Android-App:** alles bleibt nur im Handy, ohne Server – z. B. für Angehörige.
 
 ## Was es kann ✨
+
+<img src="github_bilder/capi_tagebuch.png" align="right" width="140" alt="Capibara schreibt in sein Schmerztagebuch">
 
 - 🧍 **Körperfigur zum Antippen** – vorn und hinten, Frau/Mann/divers. Doppelt tippen zoomt hinein:
   Region › Struktur (Knochen, Gelenke, Sehnen) › genaue Stelle. Die Bereiche sind lückenlos geformte Flächen
@@ -48,6 +57,8 @@ ein paar Tipper am Tag – und macht daraus einen übersichtlichen **Report für
 
 ## So ist es aufgebaut
 
+<img src="github_bilder/capi_doktor.png" align="right" width="130" alt="Capibara als Arzt mit Klemmbrett">
+
 | Teil | Ordner | Technik |
 |---|---|---|
 | Oberfläche | `src/` | Svelte 5 + TypeScript, Vite |
@@ -56,6 +67,8 @@ ein paar Tipper am Tag – und macht daraus einen übersichtlichen **Report für
 | Tests | `test/` | Playwright (Browser), Node, Go-Tests – siehe `test/LIESMICH.md` |
 
 ## Ausprobieren
+
+<img src="github_bilder/capi_gymnastik.png" align="right" width="140" alt="Capibara macht Dehnübungen auf der Matte">
 
 ```bash
 npm ci
@@ -72,6 +85,12 @@ Ohne die Datei funktioniert alles andere ganz normal.
 
 ## 🚀 Updates – was ist neu?
 
+<img src="github_bilder/capi_guter_tag.png" align="right" width="140" alt="Capibara mit Schild „Guter Tag!“ und Sonne">
+
+**02.12.2026 – Unser Maskottchen ist da! 🦫💙**
+Das Schmerztagebuch hat jetzt sein eigenes Capibara: mit Kühlkissen auf dem Kopf, Stift in der Pfote und dem
+Tagebuch im Arm. Dazu eine ganze Capibara-Bande mit Wärmflasche, Sofa, Tabletten und Gymnastikball. Süß? **NÖ – zuckersüß!**
+
 **02.12.2026 – Die Körperfigur ist jetzt ein echtes Kunstwerk! 🎨🧍✨**
 Schluss mit Kästchen und „Salami-Scheiben“: Knie, Rücken, Kopf, Hände, Füße – jeder Körperteil ist jetzt **eine
 Fläche wie aus einem Guss**, lückenlos aufgeteilt mit feinen Nähten, warm getönt. Antippen – und der Bereich
@@ -86,7 +105,16 @@ Einmal die Schachtel gescannt – und beim nächsten Schmerz steht das Mittel sc
 Arztbriefe, Laborwerte, Röntgen – fotografieren, Kategorie wählen, fertig. Und die Android-App läuft komplett
 ohne Server: PIN nur wenn gewünscht, Sicherung als Datei, tägliche Erinnerung. 🔥
 
+<p align="center">
+  <img src="github_bilder/capi_waermflasche.png" width="130" alt="Capibara mit Schal und Wärmflasche">
+  <img src="github_bilder/capi_kuehlakku.png" width="150" alt="Capibara mit Kühlkissen unter der Sternendecke">
+  <img src="github_bilder/capi_tablette.png" width="120" alt="Capibara mit Tablette und Medikamentendose"><br>
+  <b>Gute Besserung! 💙</b>
+</p>
+
 ## Lizenz
+
+<img src="github_bilder/capi_sofa.png" align="right" width="130" alt="Capibara entspannt mit Tasse auf dem Sofa">
 
 Alles Eigene steht unter der **EUPL-1.2** (siehe [`LICENSE`](LICENSE)). Fremde Bausteine behalten ihre eigene
 Lizenz – Übersicht in [`LIZENZEN.md`](LIZENZEN.md). Keine Rechtsberatung: Ich habe mir Mühe gegeben, alles richtig

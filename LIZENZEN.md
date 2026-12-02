@@ -9,7 +9,7 @@ Programmcode (Oberfläche, Server, Android-Teil), die Tests, die Doku und die se
 (Körperfigur, Detailansichten, Symbole).
 
 > 🎨 **App-Symbol und Maskottchen:** Das Bild für das Android-Symbol (`assets/icon-original.png`) und die
-> Capibara-Bilder hat **ChatGPT** (KI von OpenAI) in meinem Auftrag erstellt. Auch sie stelle ich, soweit Rechte
+> Capibara-Bilder (`github_bilder/`) hat **ChatGPT** (KI von OpenAI) in meinem Auftrag erstellt. Auch sie stelle ich, soweit Rechte
 > bestehen, unter die EUPL-1.2.
 
 > 🤖 **Offen und ehrlich:** Den Code, die Tests und die Doku hat **Claude** (KI von Anthropic) in meinem Auftrag und

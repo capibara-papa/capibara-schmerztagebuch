@@ -18,5 +18,7 @@ dist-allein/
 # Ausnahmen: App-Symbole und Original-Bild gehören ins Repo
 !android/app/src/main/res/**/*.png
 !assets/icon-original.png
+!public/*.png
+!github_bilder/*.png
 assets/icon-vorschau-512.png
 !test/namen-vorher.json
