@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- App-Symbol: offenes Tagebuch mit Herz auf ruhigem Grün (eigene Zeichnung) -->
+  <rect width="512" height="512" rx="112" fill="#6FA35A"/>
+  <path d="M256 150 C214 120 156 112 104 122 V372 C156 362 214 370 256 400 C298 370 356 362 408 372 V122 C356 112 298 120 256 150 Z" fill="#F7FBF2"/>
+  <path d="M256 150 V400" stroke="#6FA35A" stroke-width="10" stroke-linecap="round"/>
+  <path d="M180 300 C150 278 138 262 138 245 C138 230 150 219 164 219 C173 219 179 224 182 230 C185 224 191 219 200 219 C214 219 226 230 226 245 C226 262 214 278 180 300 Z" fill="#E08A7A" transform="translate(-2 -40)"/>
+  <path d="M290 200 H370 M290 240 H370 M290 280 H350" stroke="#9DBF8A" stroke-width="12" stroke-linecap="round"/>
+</svg>

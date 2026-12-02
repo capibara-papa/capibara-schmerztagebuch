@@ -1,0 +1,10 @@
+{
+  "appId": "de.heimnetz.schmerztagebuch",
+  "appName": "Schmerztagebuch",
+  "webDir": "dist",
+  "android": { "allowMixedContent": false },
+  "plugins": {
+    "CapacitorHttp": { "enabled": true },
+    "CapacitorCookies": { "enabled": true }
+  }
+}

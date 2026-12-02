@@ -1,0 +1,7 @@
+/* kontrast.css – „Hoher Kontrast“ (Mein Bereich → Aussehen).
+   Leise (graue) Texte werden so dunkel wie normaler Text, Karten bekommen einen deutlichen Rand. */
+[data-kontrast='ja'] { --leise: var(--text) !important; }
+[data-kontrast='ja'] .karte { box-shadow: 0 0 0 1.5px var(--text) !important; }
+[data-kontrast='ja'] button:focus-visible,
+[data-kontrast='ja'] a:focus-visible,
+[data-kontrast='ja'] input:focus-visible { outline: 3px solid var(--text) !important; outline-offset: 2px; }

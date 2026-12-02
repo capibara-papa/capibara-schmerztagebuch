@@ -1,0 +1,100 @@
+/* app.css – gemeinsames Aussehen der ganzen App (Designsystem).
+   Die Farben kommen als CSS-Variablen aus dem gewählten Farbdesign (themes.ts). */
+
+:root {
+  /* Startwerte (Design H, hell), bis die App die Einstellungen geladen hat */
+  --hintergrund: #F5FAEB; --karte: #FFFFFF; --text: #33402A; --leise: #717D66;
+  --akzent: #9BCF3F; --auf-akzent: #2E3A23; --blau: #6B97BE;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; /* nur Systemschriften, nichts aus dem Internet */
+  font-size: 17px; line-height: 1.5; color: var(--text); background: var(--hintergrund);
+  -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; background: var(--hintergrund); transition: background 0.3s ease;
+  /* Abstand zur Statusleiste (Uhrzeit/Akku) in der Android-App und am iPhone mit Kamera-Aussparung; sonst 0 */
+  padding-top: env(safe-area-inset-top);
+  /* kein Nachfedern über den Rand hinaus – die Leisten oben und unten bleiben die festen Kanten */
+  overscroll-behavior-y: none; }
+/* Feste Leiste oben (Wunsch 23.11.2026, Handy): deckt die Statusleiste ab und bildet mit einer feinen Linie die obere
+   Kante – der Inhalt verschwindet beim Scrollen darunter, so wie unten unter der Navigationsleiste.
+   Nur hochkant; quer steht die Navigation links und es gibt keine Leiste oben. */
+.kopfleiste {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 10; pointer-events: none;
+  height: calc(env(safe-area-inset-top) + 10px); background: var(--karte);
+  border-bottom: 1px solid color-mix(in srgb, var(--leise) 18%, transparent);
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.05);
+}
+body:has(.kopfleiste) { padding-top: calc(env(safe-area-inset-top) + 10px); }
+/* Sprünge innerhalb der Seite (scrollIntoView) landen unterhalb der festen Leiste */
+html:has(.kopfleiste) { scroll-padding-top: calc(env(safe-area-inset-top) + 18px); }
+@media (min-width: 700px) and (orientation: landscape) {
+  .kopfleiste { display: none; }
+  body:has(.kopfleiste) { padding-top: env(safe-area-inset-top); }
+}
+h1 { font-size: 1.75rem; font-weight: 500; margin: 0; letter-spacing: -0.01em; }
+h2 { font-size: 1.15rem; font-weight: 500; margin: 18px 0 6px; }
+.leise { color: var(--leise); }
+
+/* Karten: dezent abgerundet, feiner Schatten */
+.karte { background: var(--karte); border-radius: 18px; padding: 14px 16px; box-shadow: 0 1px 2px rgba(0,0,0,0.04), 0 4px 14px rgba(0,0,0,0.04); }
+[data-dunkel='ja'] .karte { box-shadow: none; }
+
+/* Knöpfe – mindestens 48 px hoch */
+.haupt, .zweit { min-height: 52px; padding: 0 22px; border-radius: 14px; font-size: 1.05rem; cursor: pointer; font-weight: 500; }
+.haupt { background: var(--akzent); color: var(--auf-akzent); border: none; }
+.zweit { background: transparent; color: var(--blau); border: 1.5px solid var(--blau); }
+.haupt:active, .zweit:active { transform: scale(0.98); }
+.breit { width: 100%; }
+button:focus-visible { outline: 3px solid var(--blau); outline-offset: 2px; }
+
+/* Seitenaufbau */
+/* Kompakt und mittig (Wunsch 18.11.2026): Überschriften und Zwischentitel stehen in der Mitte,
+   die Seiten sind nicht breiter als nötig. */
+.seite { display: flex; flex-direction: column; gap: 12px; padding: 16px 14px 100px; max-width: 1000px; margin: 0 auto; }
+.seite > header { margin-bottom: 2px; text-align: center; }
+.seite > h2, .seite > section > h2 { text-align: center; }
+
+/* Wunsch 20.11.2026: ALLES in der App von der Mitte aus – auch alle Texte.
+   - text-align mit !important, weil einzelne Bausteine früher ausdrücklich „links“ gesetzt hatten.
+   - Knopfreihen sind in den einzelnen Bausteinen auf „mittig“ gestellt; Skalen wie „1 gut … 10 schlecht“ behalten ihre Enden.
+   - Ausnahme: mehrzeilige Schreibfelder bleiben linksbündig, damit beim Tippen nichts hin- und herspringt. */
+*:not(textarea) { text-align: center !important; }
+/* Sehr lange Wörter (z. B. ohne Leerzeichen eingetippt) brechen um, statt die Seite zu sprengen (Rundumtest 20.11.2026) */
+body { overflow-wrap: anywhere; }
+/* Datumsfelder auch in Android/Chrome mittig (der Wert sitzt dort in einem eigenen inneren Feld) */
+input[type='date']::-webkit-date-and-time-value, input[type='time']::-webkit-date-and-time-value { text-align: center !important; margin-inline: auto; }
+/* …aber Knöpfe nie mitten im Wort zerlegen („Rü-ck-gä-ngig“): dort nur umbrechen, wenn ein Wort wirklich nicht passt */
+button, a { overflow-wrap: break-word; }
+/* Zusatz unter einer Frage („freiwillig, mehrere möglich“) – immer in eigener Zeile darunter (Wunsch 22.11.2026) */
+.zusatz { display: block; font-size: 0.85rem; font-weight: 400; margin-top: 1px; }
+ul, ol { padding-left: 0 !important; list-style-position: inside; }
+
+/* Navigation: hochkant (Handy, iPad hochkant) fest unten; quer ab 700 px links (22.11.2026: iPad hochkant
+   jetzt wie das Handy – links verschwanden beim Scrollen „Hallo“ und „Doku“) */
+.nav {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; display: flex; gap: 4px;
+  padding: 6px 8px calc(6px + env(safe-area-inset-bottom)); background: var(--karte);
+  border-top: 1px solid color-mix(in srgb, var(--leise) 18%, transparent);
+}
+@media (min-width: 700px) and (orientation: landscape) {
+  .rahmen { display: grid; grid-template-columns: 104px 1fr; }
+  .nav { position: sticky; top: 0; height: 100vh; flex-direction: column; justify-content: flex-start; padding: 18px 8px; border-top: none;
+         border-right: 1px solid color-mix(in srgb, var(--leise) 18%, transparent); }
+  .nav button { flex: 0 0 auto !important; min-height: 72px !important; }
+  .seite { padding: 28px 28px 40px; }
+}
+/* Niedrige Bildschirme (z. B. Handy quer): Leiste kompakter und notfalls scrollbar – sonst war „Report“ nicht erreichbar
+   (Rundumtest 20.11.2026) */
+@media (min-width: 700px) and (orientation: landscape) {
+  .nav { height: 100dvh; overflow-y: auto; }
+}
+@media (min-width: 700px) and (orientation: landscape) and (max-height: 620px) {
+  .nav { padding: 6px 8px; gap: 2px; }
+  .nav button { min-height: 52px !important; padding: 2px 4px !important; }
+}
+
+/* Reduzierte Bewegung: alle Übergänge praktisch sofort */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}

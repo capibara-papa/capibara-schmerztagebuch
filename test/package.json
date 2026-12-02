@@ -1,0 +1,20 @@
+{
+  "name": "pwtest",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "playwright-core": "^1.56.1"
+  },
+  "devDependencies": {
+    "bwip-js": "^4.11.4",
+    "pdfjs-dist": "^4.10.38"
+  }
+}

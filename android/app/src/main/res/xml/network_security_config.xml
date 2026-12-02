@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Netzwerk-Sicherheit der Schmerztagebuch-App (22.11.2026, eigenständige Version):
+  • Nur verschlüsselte Verbindungen (https), nur mit normalen, vom System anerkannten Zertifikaten.
+  • Die App braucht das Netz nur für zwei freiwillige Abfragen: Packungsnummer → Medikamentname und
+    Medikament → Kurzinfo aus der Wikipedia. Alle Einträge bleiben im Handy.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

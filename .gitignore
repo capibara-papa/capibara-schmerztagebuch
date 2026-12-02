@@ -1,0 +1,22 @@
+node_modules/
+dist/
+*.bak
+test/tour/
+test/tage/
+test/*.json
+!test/package.json
+!test/package-lock.json
+test/*.log
+*.png
+test/codes/
+test/rundum/
+test/mittig/
+# Android-App: wird von android-bauen.sh erzeugt, gehört nicht ins Repo
+public/schmerztagebuch.apk
+dist-allein/
+
+# Ausnahmen: App-Symbole und Original-Bild gehören ins Repo
+!android/app/src/main/res/**/*.png
+!assets/icon-original.png
+assets/icon-vorschau-512.png
+!test/namen-vorher.json

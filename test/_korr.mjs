@@ -1,0 +1,24 @@
+import { chromium } from 'playwright-core';
+import { execFileSync, spawn } from 'node:child_process';
+const PORT = 5189, URL = `http://127.0.0.1:${PORT}/`;
+execFileSync('python', ['vorgeschichte.py', 'korr.json', '2026-11-17']);
+const server = spawn(process.execPath, ['attrappe.mjs', '../dist', 'korr.json', String(PORT)], { stdio: 'ignore' });
+for (let i = 0; ; i++) { try { if ((await fetch(URL + 'api/ich')).ok) break; } catch {} await new Promise((r) => setTimeout(r, 200)); }
+const b = await chromium.launch({ channel: 'msedge' });
+const p = await (await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true })).newPage();
+p.on('pageerror', (e) => console.log('PAGEERROR', e.message));
+await p.clock.install({ time: new Date('2026-11-18T09:00:00+01:00') });
+await p.goto(URL); await p.locator('nav.nav').waitFor();
+await p.locator('nav.nav button', { hasText: 'Verlauf' }).click(); await p.waitForTimeout(400);
+const btns = await p.locator('main button:visible').allInnerTexts();
+console.log(btns.slice(0, 15).map((t, i) => i + ':' + t.replace(/\s+/g, ' ')).join(' | '));
+const k = p.locator('button', { hasText: 'Korrigieren' }).first();
+await k.scrollIntoViewIfNeeded(); await k.click(); await p.waitForTimeout(400);
+await p.screenshot({ path: 'rundum/korr-1.png' });
+const box = await k.boundingBox(); console.log('korr box', box);
+const oben = await p.evaluate(({ x, y }) => { const e = document.elementFromPoint(x, y); return e?.outerHTML.slice(0, 120); }, { x: box.x + 5, y: box.y + 5 });
+console.log('oben liegt', oben);
+await p.locator('button', { hasText: 'Abbrechen' }).first().click({ timeout: 3000 }).catch((e) => console.log('Abbrechen klappt nicht', e.message.split('\n')[0]));
+await p.waitForTimeout(300);
+await p.locator('nav.nav button', { hasText: 'Hallo' }).click({ timeout: 3000 }).catch((e) => console.log('Nav klappt nicht', e.message.split('\n')[0]));
+await b.close(); server.kill();
