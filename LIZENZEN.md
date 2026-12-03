@@ -8,7 +8,7 @@ Volltext in [`LICENSE`](LICENSE), amtliche Fassungen in allen EU-Sprachen auf
 Programmcode (Oberfläche, Server, Android-Teil), die Tests, die Doku und die selbst gezeichneten Grafiken
 (Körperfigur, Detailansichten, Symbole).
 
-> 🎨 **App-Symbol und Maskottchen:** Das Bild für das Android-Symbol (`assets/icon-original.png`) und die
+> 🎨 **App-Symbol und Maskottchen:** Das Bild für das Android-Symbol (`schmerztagebuch/assets/icon-original.png`) und die
 > Capibara-Bilder (`github_bilder/`) hat **ChatGPT** (KI von OpenAI) in meinem Auftrag erstellt. Auch sie stelle ich, soweit Rechte
 > bestehen, unter die EUPL-1.2.
 

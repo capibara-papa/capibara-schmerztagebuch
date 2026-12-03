@@ -70,18 +70,22 @@ ein paar Tipper am Tag – und macht daraus einen übersichtlichen **Report für
 
 <img src="github_bilder/capi_doktor.png" align="right" width="130" alt="Capibara als Arzt mit Klemmbrett">
 
+Der ganze Code liegt im Ordner [`schmerztagebuch/`](schmerztagebuch). Darin:
+
 | Teil | Ordner | Technik |
 |---|---|---|
 | Oberfläche | `src/` | Svelte 5 + TypeScript, Vite |
 | Server (Heimnetz) | `server/` | Go, SQLite (nur anhängen, Löschsperre per Trigger) |
 | Android-App | `android/`, `capacitor.config.json` | Capacitor; Daten nur im Handy (`src/lib/allein/`) |
-| Tests | `test/` | Playwright (Browser), Node, Go-Tests – siehe `test/LIESMICH.md` |
+| Tests | `test/` | Playwright (Browser), Node, Go-Tests – siehe [`test/LIESMICH.md`](schmerztagebuch/test/LIESMICH.md) |
 
 ## Ausprobieren
 
 <img src="github_bilder/capi_gymnastik.png" align="right" width="140" alt="Capibara macht Dehnübungen auf der Matte">
 
 ```bash
+git clone https://github.com/capibara-papa/capibara-schmerztagebuch.git
+cd capibara-schmerztagebuch/schmerztagebuch
 npm ci
 npx vite build                 # Oberfläche → dist/
 cd server && go build .        # Server (Go 1.26)
@@ -89,10 +93,10 @@ cd server && go build .        # Server (Go 1.26)
 
 **Diagnose-Liste (ICD-10-GM):** Die Diagnose-Suche nutzt die ICD-10-GM des BfArM. Die Datei liegt **nicht** in
 diesem Repository – bitte selbst beim [BfArM](https://www.bfarm.de/DE/Kodiersysteme/Klassifikationen/ICD/ICD-10-GM/_node.html)
-herunterladen (dabei gelten dessen Nutzungsbedingungen) und als `public/icd/icd10gm2026.json` ablegen.
+herunterladen (dabei gelten dessen Nutzungsbedingungen) und als `schmerztagebuch/public/icd/icd10gm2026.json` ablegen.
 Ohne die Datei funktioniert alles andere ganz normal.
 
-**Android-App:** `./android-bauen.sh` (braucht Java 21 und das Android-SDK; Signier-Schlüssel selbst anlegen).
+**Android-App:** im Ordner `schmerztagebuch/`: `./android-bauen.sh` (braucht Java 21 und das Android-SDK; Signier-Schlüssel selbst anlegen).
 
 <p align="center">
   <img src="github_bilder/capi_waermflasche.png" width="130" alt="Capibara mit Schal und Wärmflasche">
@@ -107,7 +111,8 @@ Ohne die Datei funktioniert alles andere ganz normal.
 
 **03.12.2026 – Jetzt mit echten Bildern aus der App! 📸📱**
 Startseite, Körperfigur, leuchtendes Knie und Verlauf – alles mit der erfundenen Beispiel-Person „Anna“. Und beim
-Antippen einer Stelle stört kein schwarzer Kasten mehr – nur noch sattes Grün. Schick? **NÖ – picobello!**
+Antippen einer Stelle stört kein schwarzer Kasten mehr – nur noch sattes Grün. Und aufgeräumt wurde auch: Oben liegen jetzt nur noch Beschreibung, Lizenz und Bilder, der ganze Code
+wohnt ordentlich im Ordner `schmerztagebuch/`. Schick? **NÖ – picobello!**
 
 **02.12.2026 – Unser Maskottchen ist da! 🦫💙**
 Das Schmerztagebuch hat jetzt sein eigenes Capibara: mit Kühlkissen auf dem Kopf, Stift in der Pfote und dem
