@@ -120,6 +120,9 @@
 
   // ---------- Mehrere Stellen (Wunsch 22.11.2026): „Schmerzt der ganze Bereich gleich – oder jede Stelle anders?“ ----------
   let gemeinsam: boolean | null = $state(null); // null = noch nicht gefragt
+  // „Ändern“ aus der Zusammenfassung (Fehler 03.12.2026): nur diese eine Stelle einzeln bewerten, danach zurück
+  // zur Zusammenfassung – vorher überschrieb „Ganzer Bereich gleich“ den neuen Wert mit dem der ersten Stelle.
+  let zurUebersicht = $state(false);
   let bereichFrage = $state(false);
   /** Vor dem ersten Schritt: bei mehreren Stellen einmal fragen, sonst direkt los */
   function losMitStellen() {
@@ -229,21 +232,33 @@
     }
   }
 
+  /** Schritt einer Stelle ist fertig: zur Zusammenfassung (nach „Ändern“ oder „Ganzer Bereich“) oder zur nächsten Stelle */
+  function schrittFertig(i: number) {
+    if (zurUebersicht) { zurUebersicht = false; weiterZu('ende'); return; }
+    if (gemeinsam) { aufAlleUebertragen(); weiterZu('ende'); return; }
+    weiterZu(i + 1 < auswahl.length ? i + 1 : 'ende');
+  }
+  /** „Ändern“ in der Zusammenfassung: genau diese Stelle einzeln bewerten (auch wenn vorher „Ganzer Bereich gleich“) */
+  function aendern(i: number) {
+    gemeinsam = false; zurUebersicht = true;
+    weiterZu(i);
+  }
+
   function naechste(i: number) {
     const s = auswahl[i];
     if (staerken[s] === undefined || staerken[s] === null) { staerkeFehlt(); return; }
     // 1/10 („Keine Schmerzen“) bei bekannter Beschwerde → einmalige Nachfrage, danach weiter
     if (staerken[s] === 1 && zuordnung[s] !== 'neu' && bekannt.has(s) && !beantwortet.has(s)) { nachfrage = s; return; }
-    if (gemeinsam) { aufAlleUebertragen(); weiterZu('ende'); return; }
-    weiterZu(i + 1 < auswahl.length ? i + 1 : 'ende');
+    schrittFertig(i);
   }
 
   /** Stelle auslassen: keine Stärke, wird beim Speichern nicht mitgespeichert */
   function auslassen(i: number) {
-    staerken[auswahl[i]] = null;
-    arten[auswahl[i]] = [];
+    // „Ganzer Bereich gleich“: Überspringen gilt für alle Stellen
+    for (const t of gemeinsam && !zurUebersicht ? auswahl : [auswahl[i]]) { staerken[t] = null; arten[t] = []; }
     meldung = '';
-    weiterZu(i + 1 < auswahl.length ? i + 1 : 'ende');
+    if (gemeinsam) { weiterZu('ende'); return; }
+    schrittFertig(i);
   }
 
   function antworten(antwort: string) {
@@ -251,8 +266,7 @@
     meldung = `Notiert: „${antwort}“. Die Beschwerde und ihr Verlauf bleiben erhalten.`;
     const i = auswahl.indexOf(nachfrage!);
     nachfrage = null;
-    if (gemeinsam) { aufAlleUebertragen(); weiterZu('ende'); return; }
-    weiterZu(i + 1 < auswahl.length ? i + 1 : 'ende');
+    schrittFertig(i);
   }
 
   /** Körperseite aus dem Namen der Stelle („Rechtes Knie“ → rechts) */
@@ -283,7 +297,7 @@
     }
     meldung = `✓ ${fertig.length} ${fertig.length === 1 ? 'Eintrag' : 'Einträge'} gespeichert.`;
     auswahl = []; genauer = {}; staerken = {}; arten = {}; text = ''; begleit = []; zeitpunkt = null;
-    zuordnung = {}; neuName = {}; gewaehlteB = []; gemeinsam = null;
+    zuordnung = {}; neuName = {}; gewaehlteB = []; gemeinsam = null; zurUebersicht = false;
     weg = 'rest'; // nach dem Speichern geht es weiter: Befinden, Medikament, Auslöser, Notiz
     abschnitt = 'wahl';
   }
@@ -411,6 +425,7 @@
               <p class="leise">Alle {auswahl.length} Stellen gleich</p>
               <h1>Ganzer Bereich</h1>
               <p class="leise klein">{auswahl.map(titel).join(' · ')}</p>
+              <button class="link" onclick={() => (gemeinsam = false)}>Doch jede Stelle einzeln bewerten</button>
             {:else}
               <p class="leise">Stelle {abschnitt + 1} von {auswahl.length}</p>
               <h1>{titel(s)}</h1>
@@ -468,12 +483,15 @@
         </div>
         {#if meldung}<p class="meldung" role="status">{meldung}</p>{/if}
         <div class="unten">
-          <button class="zweit" onclick={() => { if (abschnitt === 0) { zuordnung = {}; neuName = {}; gemeinsam = null; } weiterZu(abschnitt === 0 ? 'wahl' : (abschnitt as number) - 1); }}>← Zurück</button>
+          <button class="zweit" onclick={() => {
+            if (zurUebersicht) { zurUebersicht = false; weiterZu('ende'); return; } // kam von „Ändern“
+            if (abschnitt === 0) { zuordnung = {}; neuName = {}; gemeinsam = null; }
+            weiterZu(abschnitt === 0 ? 'wahl' : (abschnitt as number) - 1); }}>← Zurück</button>
           <!-- Stelle auslassen, z. B. wenn sie aus Versehen angetippt wurde -->
           {#if letzter(s)}<button class="zweit" onclick={() => unveraendert(abschnitt as number)}>Unverändert</button>{/if}
           <button class="zweit" onclick={() => auslassen(abschnitt as number)}>Überspringen</button>
           <button class="haupt" onclick={() => naechste(abschnitt as number)}>
-            {(abschnitt as number) + 1 < auswahl.length && !gemeinsam ? 'Nächste Stelle →' : 'Weiter →'}
+            {zurUebersicht ? 'Zur Übersicht →' : (abschnitt as number) + 1 < auswahl.length && !gemeinsam ? 'Nächste Stelle →' : 'Weiter →'}
           </button>
         </div>
       </div>
@@ -485,7 +503,7 @@
       <ul class="liste">
         {#each auswahl as s, i (s)}
           <li class="karte"><Stellenbild stelle={s} klein /><span>{#if titel(s) !== s}<b>{titel(s)}</b><br />{/if}{anzeige(s)}{#if arten[s]?.length}<br /><small class="leise">{arten[s].join(', ')}</small>{/if}</span>{#if staerken[s] === null || staerken[s] === undefined}<em class="leise">übersprungen</em>{:else}<strong>{staerken[s]}/10</strong>{/if}
-            <button class="klein" onclick={() => weiterZu(i)}>Ändern</button></li>
+            <button class="klein" onclick={() => aendern(i)}>Ändern</button></li>
         {/each}
       </ul>
       <!-- Beeinträchtigungen: gelten für den ganzen Eintrag, nicht für eine einzelne Stelle -->
@@ -500,7 +518,7 @@
         <FotoAufnahme stelle={auswahl.join(', ')} /></div>
       {#if meldung}<p class="meldung" role="status">{meldung}</p>{/if}
       <div class="unten">
-        <button class="zweit" onclick={() => weiterZu(auswahl.length - 1)}>← Zurück</button>
+        <button class="zweit" onclick={() => weiterZu(gemeinsam ? 0 : auswahl.length - 1)}>← Zurück</button>
         <button class="haupt" onclick={speichern}>Speichern</button>
       </div>
     </div>
@@ -538,7 +556,7 @@
       <h2 id="bf-titel">{auswahl.length} Stellen gewählt</h2>
       <p>Schmerzt der ganze Bereich gleich – oder jede Stelle anders?</p>
       <div class="antworten">
-        <button class="haupt" onclick={() => bereichAntwort(true)}>Ganzer Bereich gleich<br /><small>einmal Stärke und Art für alle</small></button>
+        <button class="zweit" onclick={() => bereichAntwort(true)}>Ganzer Bereich gleich<br /><small>einmal Stärke und Art für alle</small></button>
         <button class="zweit" onclick={() => bereichAntwort(false)}>Jede Stelle anders<br /><small>nacheinander eintragen</small></button>
       </div>
       <button class="link" onclick={() => (bereichFrage = false)}>Abbrechen</button>

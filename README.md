@@ -109,6 +109,11 @@ Ohne die Datei funktioniert alles andere ganz normal.
 
 <img src="github_bilder/capi_guter_tag.png" align="right" width="140" alt="Capibara mit Schild „Guter Tag!“ und Sonne">
 
+**03.12.2026 – Jede Stelle zählt! 🎯**
+Mehrere Stellen auf einmal gewählt und erst „ganzer Bereich gleich“ gesagt? Kein Problem mehr: Mit „Ändern“ bekommt jede
+Stelle ihren eigenen Wert – und der bleibt jetzt auch wirklich stehen. Dazu neu: „Doch jede Stelle einzeln bewerten“ mit
+einem Tipp. Und auf „Mein Tag als Figur“ werden lange Namen jetzt sauber umbrochen statt abgeschnitten. Genau? **NÖ – haargenau!**
+
 **03.12.2026 – Wirbelsäule, Finger und Zehen: jetzt butterweich! 🧈🦴**
 Die Wirbel sind keine eckigen Scheiben mehr, sondern runde Polster mit sanften Fugen dazwischen. Finger, Daumen und
 Zehen haben weiche Umrisse, und die Gelenkfalten schwingen sich jetzt in schönen Bögen. Und das Beste: Alle alten Einträge
