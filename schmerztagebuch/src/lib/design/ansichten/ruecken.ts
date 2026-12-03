@@ -41,33 +41,49 @@ const ruecken: Ansicht = {
   ],
 };
 
-/** Wirbel von hinten gesehen (Dornfortsatz mit seitlichen Querfortsätzen) untereinander */
-function wirbel(titel: string, kurz: string, anzahl: number, hoehe: number, erste = 1, extra: Record<number, string> = {}): Ansicht {
+/**
+ * Wirbel untereinander als runde Polster mit weichen Fugen (Wunsch S4, 03.12.2026: „weicher“).
+ * Jeder Wirbel ist ein EIGENER Umriss: Die Aufteilung „aus einem Guss“ (flaechen.ts) gibt ihm so genau sein
+ * Polster, statt den Rücken in eckige Scheiben zu schneiden. Der Rückenstreifen steht als letzter Umriss
+ * (ein Umriss zählt für die Stelle, in dem ihr Mittelpunkt zuerst liegt) und ist nur Hintergrund; die Streifen
+ * daneben haben eigene Umrisse.
+ * unten: optionale Stelle unter dem letzten Wirbel (LWS → Kreuzbein), ebenfalls mit eigenem Umriss.
+ */
+function wirbel(titel: string, kurz: string, anzahl: number, hoehe: number, erste = 1, extra: Record<number, string> = {}, unten?: string): Ansicht {
   const abstand = 8, h = hoehe, oben = 14;
-  const gesamt = oben * 2 + anzahl * (h + abstand);
+  const gesamt = oben * 2 + anzahl * (h + abstand) + (unten ? 8 : 0);
+  // Streifen neben der Wirbelsäule: eigene Umrisse, damit keine Grenzlinie durch die Wirbel läuft
+  const seiten = [R(16, oben, 44, gesamt - 2 * oben, 14), R(140, oben, 44, gesamt - 2 * oben, 14)];
   const zonen: AZone[] = [
-    { name: `Neben der ${titel} links`, d: R(16, oben, 44, gesamt - 2 * oben, 14) },
-    { name: `Neben der ${titel} rechts`, d: R(140, oben, 44, gesamt - 2 * oben, 14) },
+    { name: `Neben der ${titel} links`, d: seiten[0] },
+    { name: `Neben der ${titel} rechts`, d: seiten[1] },
   ];
+  const polster: string[] = [], fugen: string[] = [];
   for (let i = 0; i < anzahl; i++) {
     const nr = erste + i, y = oben + i * (h + abstand);
-    // Wirbelform: breite Flügel oben, zur Mitte unten hin schmaler
-    const form: P[] = [[66, y + h * 0.3], [84, y + 2], [116, y + 2], [134, y + h * 0.3], [118, y + h - 2], [100, y + h], [82, y + h - 2]];
-    zonen.push({ name: `${kurz} ${nr}${extra[nr] ? ` (${extra[nr]})` : ''}`, d: G(form) });
+    const d = R(68, y + 1, 64, h - 2, Math.min(16, (h - 2) / 2));
+    polster.push(d);
+    zonen.push({ name: `${kurz} ${nr}${extra[nr] ? ` (${extra[nr]})` : ''}`, d });
+    // weiche Fuge (Bandscheibe) zwischen zwei Wirbeln
+    if (i < anzahl - 1) fugen.push(E(100, y + h + abstand / 2, 20, 2));
+  }
+  if (unten) {
+    const d = E(100, gesamt - 20, 26, 7);
+    polster.push(d);
+    zonen.push({ name: unten, d });
   }
   return {
     titel, box: [0, 0, 200, gesamt],
-    // Rückenhaut als weicher Streifen, in der Mitte die Wirbelsäulenrinne
-    umriss: [G([[14, 6], [100, 2], [186, 6], [192, gesamt / 2], [186, gesamt - 6], [100, gesamt - 2], [14, gesamt - 6], [8, gesamt / 2]])],
-    linien: [L([[100, 4], [100, gesamt - 4]])],
+    umriss: [...polster, ...seiten,
+      // Rückenhaut als weicher Streifen
+      G([[14, 6], [100, 2], [186, 6], [192, gesamt / 2], [186, gesamt - 6], [100, gesamt - 2], [14, gesamt - 6], [8, gesamt / 2]])],
+    linien: [...polster, ...fugen], // Polster-Rand und Fugen über den Flächen sichtbar
     zonen,
   };
 }
 const hws = wirbel('Halswirbelsäule', 'HWK', 7, 30, 1, { 1: 'Atlas', 2: 'Axis' });
 const bws = wirbel('Brustwirbelsäule', 'BWK', 12, 26);
-const lws = wirbel('Lendenwirbelsäule', 'LWK', 5, 42);
-lws.zonen.push({ name: 'Übergang Lendenwirbelsäule / Kreuzbein', d: E(100, lws.box[3] - 12, 26, 7) });
-lws.box[3] += 8;
+const lws = wirbel('Lendenwirbelsäule', 'LWK', 5, 42, 1, {}, 'Übergang Lendenwirbelsäule / Kreuzbein');
 
 // =====================================================================
 // RÜCKEN VON HINTEN – Muskeln, Wirbelsäule, Kreuzbein (beide Seiten)

@@ -2,7 +2,7 @@
 // Gezeichnet ist die RECHTE Körperseite; für links wird gespiegelt. Reine Ortsangaben, keine Diagnosen.
 // (Aufgeteilt aus anatomie.ts und orthopaedie.ts, Inhalt unverändert.)
 
-import { E, R, G, W, L, V, S, B, type P } from '../form';
+import { E, G, W, L, V, S, B, glatt, falte, bogenband, type P } from '../form';
 import type { Ansicht } from '../typen';
 
 // =====================================================================
@@ -49,14 +49,14 @@ const fuss: Ansicht = {
 };
 const grosszehe: Ansicht = {
   titel: 'Großzehe', box: [0, 0, 180, 320],
-  umriss: [G([[90, 12], [124, 20], [140, 50], [138, 92], [134, 124], [136, 190], [142, 214], [138, 236], [132, 310], [48, 310], [42, 236], [38, 214], [44, 190], [46, 124], [42, 92], [40, 50], [56, 20]])],
-  linien: ['M62,40 Q90,26 118,40 L116,74 Q90,82 64,74Z', 'M48,124 h84 M44,212 h92'], // Nagel und Gelenkfalten
+  umriss: [G(glatt([[90, 12], [122, 20], [138, 50], [138, 92], [136, 124], [137, 190], [140, 213], [137, 236], [132, 310]], 90))], // S4: glatter
+  linien: ['M62,40 Q90,26 118,40 L116,74 Q90,82 64,74Z', falte(46, 134, 107, 14), falte(44, 136, 212, 14)], // Nagel und gebogene Gelenkfalten
   zonen: [
     { name: 'Zehenkuppe / Nagel', d: E(90, 54, 40, 34) },
-    { name: 'Endgelenk', d: R(46, 92, 88, 30, 12) },
-    { name: 'Grundglied', d: R(50, 124, 80, 66, 10) },
-    { name: 'Grundgelenk', d: R(46, 192, 88, 40, 16) },
-    { name: 'Mittelfußknochen', d: R(50, 234, 80, 70, 12) },
+    { name: 'Endgelenk', d: bogenband(46, 134, 92, 122) },
+    { name: 'Grundglied', d: bogenband(50, 130, 126, 190) },
+    { name: 'Grundgelenk', d: bogenband(46, 134, 192, 232) },
+    { name: 'Mittelfußknochen', d: bogenband(50, 130, 236, 304) },
   ],
 };
 
@@ -66,7 +66,7 @@ const grosszehe: Ansicht = {
 const zehe: Ansicht = {
   titel: 'Zehe', box: [0, 0, 180, 340],
   umriss: [W([[90, 14], [122, 22], [136, 52], [134, 96], [130, 136], [132, 196], [138, 234], [134, 268], [128, 328], [52, 328], [46, 268], [42, 234], [48, 196], [50, 136], [46, 96], [44, 52], [58, 22]])],
-  linien: ['M64,42 Q90,28 116,42 L114,74 Q90,82 66,74Z', 'M50,126 h80 M48,194 h84 M46,262 h88'],
+  linien: ['M64,42 Q90,28 116,42 L114,74 Q90,82 66,74Z', falte(50, 130, 125, 7), falte(48, 132, 194, 7), falte(46, 134, 262, 7)], // gebogene Gelenkfalten (S4)
   zonen: [
     { name: 'Zehenkuppe / Nagel', gewebe: 'knochen', d: E(90, 54, 38, 32) },
     { name: 'Endgelenk', gewebe: 'gelenk', d: W([[50, 94], [130, 94], [130, 122], [50, 122]]) },

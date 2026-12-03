@@ -21,7 +21,7 @@ Gebaut hat es eine KI. Ich habe gesagt, was ich will, und so lange „nee, ander
 > 🚧 **Stand:** Der Code ist da. Die Installation habe ich noch nicht auf einem frischen Rechner durchgespielt –
 > wer es ausprobiert, schreibt gern ein Issue, wenn es irgendwo hakt.
 
-🚀 **Neu:** Unser Capibara-Maskottchen ist da – und die Körperfigur ist jetzt „wie aus einem Guss“!
+🚀 **Neu:** Wirbelsäule, Finger und Zehen sind jetzt butterweich gezeichnet – dazu echte Bilder aus der App!
 → [alle Updates ganz unten](#-updates--was-ist-neu)
 
 ---
@@ -108,6 +108,11 @@ Ohne die Datei funktioniert alles andere ganz normal.
 ## 🚀 Updates – was ist neu?
 
 <img src="github_bilder/capi_guter_tag.png" align="right" width="140" alt="Capibara mit Schild „Guter Tag!“ und Sonne">
+
+**03.12.2026 – Wirbelsäule, Finger und Zehen: jetzt butterweich! 🧈🦴**
+Die Wirbel sind keine eckigen Scheiben mehr, sondern runde Polster mit sanften Fugen dazwischen. Finger, Daumen und
+Zehen haben weiche Umrisse, und die Gelenkfalten schwingen sich jetzt in schönen Bögen. Und das Beste: Alle alten Einträge
+passen weiter – jede Stelle heißt genau wie vorher. Gemütlich? **NÖ – kuschelweich!**
 
 **03.12.2026 – Jetzt mit echten Bildern aus der App! 📸📱**
 Startseite, Körperfigur, leuchtendes Knie und Verlauf – alles mit der erfundenen Beispiel-Person „Anna“. Und beim

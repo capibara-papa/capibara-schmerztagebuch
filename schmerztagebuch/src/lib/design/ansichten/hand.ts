@@ -2,7 +2,7 @@
 // Gezeichnet ist die RECHTE Körperseite; für links wird gespiegelt. Reine Ortsangaben, keine Diagnosen.
 // (Aufgeteilt aus anatomie.ts und orthopaedie.ts, Inhalt unverändert.)
 
-import { E, R, G, W, L, B, type P } from '../form';
+import { E, R, G, W, L, B, glatt, falte, bogenband, type P } from '../form';
 import type { Ansicht } from '../typen';
 
 // =====================================================================
@@ -52,35 +52,35 @@ const hand: Ansicht = {
   ],
 };
 
-/** Finger mit Gliedern und Gelenkwülsten (Ebene 3, Beugeseite) */
-const FINGERFORM: P[] = [[80, 12], [104, 20], [112, 46], [110, 68], [114, 82], [110, 98], [108, 150], [113, 170], [109, 190], [108, 250], [114, 270],
-  [112, 300], [112, 350], [48, 350], [48, 300], [46, 270], [52, 250], [51, 190], [47, 170], [52, 150], [50, 98], [46, 82], [50, 68], [48, 46], [56, 20]];
+/** Finger mit Gliedern als runde Polster (Ebene 3, Beugeseite) – S4 „weicher“, 03.12.2026: glatter Umriss, gebogene Falten */
+const FINGERFORM: P[] = glatt([[80, 12], [102, 20], [111, 46], [111, 70], [112, 84], [110, 100], [109, 150], [111, 171], [109, 192], [109, 250],
+  [112, 272], [112, 300], [112, 350]]);
 const finger: Ansicht = {
   titel: 'Finger', box: [0, 0, 160, 360],
   umriss: [G(FINGERFORM)],
-  linien: ['M56,82 h48 M56,171 h48 M54,270 h52'],
+  linien: [falte(56, 104, 82, 14), falte(56, 104, 171, 14), falte(54, 106, 271, 14)],
   zonen: [
     { name: 'Fingerkuppe', d: E(80, 42, 26, 24) },
-    { name: 'Endgelenk', d: R(52, 70, 56, 24, 10) },
-    { name: 'Mittelglied', d: R(56, 96, 48, 60, 8) },
-    { name: 'Mittelgelenk', d: R(53, 158, 54, 26, 10) },
-    { name: 'Grundglied', d: R(56, 186, 48, 68, 8) },
-    { name: 'Grundgelenk (Knöchel)', d: R(52, 256, 56, 30, 12) },
-    { name: 'Mittelhand', d: R(54, 288, 52, 56, 10) },
+    { name: 'Endgelenk', d: bogenband(52, 108, 70, 94) },
+    { name: 'Mittelglied', d: bogenband(56, 104, 98, 156) },
+    { name: 'Mittelgelenk', d: bogenband(53, 107, 158, 184) },
+    { name: 'Grundglied', d: bogenband(56, 104, 188, 254) },
+    { name: 'Grundgelenk (Knöchel)', d: bogenband(52, 108, 256, 286) },
+    { name: 'Mittelhand', d: bogenband(54, 106, 290, 344) },
   ],
 };
-const DAUMENFORM: P[] = [[80, 12], [108, 22], [116, 50], [114, 74], [118, 88], [114, 102], [112, 166], [118, 186], [114, 206], [118, 260], [126, 310],
-  [112, 350], [48, 350], [34, 310], [42, 260], [46, 206], [42, 186], [48, 166], [46, 102], [42, 88], [46, 74], [44, 50], [52, 22]];
+const DAUMENFORM: P[] = glatt([[80, 12], [106, 22], [115, 50], [115, 76], [116, 90], [114, 104], [113, 166], [116, 187], [114, 208], [118, 260],
+  [124, 310], [112, 350]]);
 const daumen: Ansicht = {
   titel: 'Daumen', box: [0, 0, 160, 360],
   umriss: [G(DAUMENFORM)],
-  linien: ['M50,88 h60 M50,188 h60'],
+  linien: [falte(50, 110, 87, 14), falte(50, 110, 189, 14)],
   zonen: [
     { name: 'Daumenkuppe', d: E(80, 44, 28, 26) },
-    { name: 'Endgelenk', d: R(50, 74, 60, 26, 10) },
-    { name: 'Grundglied', d: R(52, 102, 56, 70, 8) },
-    { name: 'Grundgelenk', d: R(50, 174, 60, 30, 12) },
-    { name: 'Mittelhandknochen', d: R(50, 206, 60, 84, 10) },
+    { name: 'Endgelenk', d: bogenband(50, 110, 74, 100) },
+    { name: 'Grundglied', d: bogenband(52, 108, 104, 172) },
+    { name: 'Grundgelenk', d: bogenband(50, 110, 174, 204) },
+    { name: 'Mittelhandknochen', d: bogenband(50, 110, 208, 290) },
     { name: 'Sattelgelenk (Daumenwurzel)', d: E(80, 318, 30, 22) },
   ],
 };

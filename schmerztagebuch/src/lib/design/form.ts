@@ -8,6 +8,7 @@
 //   L    offene, weiche Linie        B    Band entlang einer Mittellinie
 //   Ring Ringstück um einen Mittelpunkt
 //   V    Punkte waagerecht verschieben   S    Punkte spiegeln
+//   glatt  symmetrischer Umriss (Finger/Zehen)   falte  gebogene Gelenkfalte   bogenband  gewölbtes Glied
 
 /** Ein Punkt [x, y] */
 export type P = [number, number];
@@ -109,3 +110,11 @@ export function Ring(cx: number, cy: number, r1: number, r2: number, von: number
   const gross = bis - von > 180 ? 1 : 0;
   return `M${f(a[0])},${f(a[1])} A${r2},${r2 * ry} 0 ${gross} 1 ${f(b[0])},${f(b[1])} L${f(c[0])},${f(c[1])} A${r1},${r1 * ry} 0 ${gross} 0 ${f(e[0])},${f(e[1])}Z`;
 }
+
+/** Weicher Umriss für Finger/Daumen/Zehen: rechte Seite von oben nach unten angeben, links wird gespiegelt (Mitte m) */
+export const glatt = (rechts: P[], m = 80): P[] => [...rechts, ...rechts.slice(1).reverse().map(([x, y]) => [2 * m - x, y] as P)];
+/** Gebogene Gelenkfalte (leicht nach unten gewölbt) von x1 bis x2 auf Höhe y */
+export const falte = (x1: number, x2: number, y: number, bogen = 6) => `M${x1},${y} Q${(x1 + x2) / 2},${y + bogen} ${x2},${y}`;
+/** Gebogenes Band zwischen yOben und yUnten (Ober- und Unterkante wie eine Gelenkfalte gewölbt) – Finger-/Zehenglieder */
+export const bogenband = (x1: number, x2: number, yOben: number, yUnten: number, bogen = 14) =>
+  `M${x1},${yOben} Q${(x1 + x2) / 2},${yOben + bogen} ${x2},${yOben} L${x2},${yUnten} Q${(x1 + x2) / 2},${yUnten + bogen} ${x1},${yUnten}Z`;
