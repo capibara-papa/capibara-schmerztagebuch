@@ -21,6 +21,9 @@ Gebaut hat es eine KI. Ich habe gesagt, was ich will, und so lange „nee, ander
 > 🚧 **Stand:** Der Code ist da. Die Installation habe ich noch nicht auf einem frischen Rechner durchgespielt –
 > wer es ausprobiert, schreibt gern ein Issue, wenn es irgendwo hakt.
 
+🚀 **Neu:** Unser Capibara-Maskottchen ist da – und die Körperfigur ist jetzt „wie aus einem Guss“!
+→ [alle Updates ganz unten](#-updates--was-ist-neu)
+
 ---
 
 ## Worum geht es?
@@ -83,6 +86,13 @@ Ohne die Datei funktioniert alles andere ganz normal.
 
 **Android-App:** `./android-bauen.sh` (braucht Java 21 und das Android-SDK; Signier-Schlüssel selbst anlegen).
 
+<p align="center">
+  <img src="github_bilder/capi_waermflasche.png" width="130" alt="Capibara mit Schal und Wärmflasche">
+  <img src="github_bilder/capi_kuehlakku.png" width="150" alt="Capibara mit Kühlkissen unter der Sternendecke">
+  <img src="github_bilder/capi_tablette.png" width="120" alt="Capibara mit Tablette und Medikamentendose"><br>
+  <b>Gute Besserung! 💙</b>
+</p>
+
 ## 🚀 Updates – was ist neu?
 
 <img src="github_bilder/capi_guter_tag.png" align="right" width="140" alt="Capibara mit Schild „Guter Tag!“ und Sonne">
@@ -104,13 +114,6 @@ Einmal die Schachtel gescannt – und beim nächsten Schmerz steht das Mittel sc
 **23.11.2026 – Befunde scannen + eigenständige Android-App! 📄📲**
 Arztbriefe, Laborwerte, Röntgen – fotografieren, Kategorie wählen, fertig. Und die Android-App läuft komplett
 ohne Server: PIN nur wenn gewünscht, Sicherung als Datei, tägliche Erinnerung. 🔥
-
-<p align="center">
-  <img src="github_bilder/capi_waermflasche.png" width="130" alt="Capibara mit Schal und Wärmflasche">
-  <img src="github_bilder/capi_kuehlakku.png" width="150" alt="Capibara mit Kühlkissen unter der Sternendecke">
-  <img src="github_bilder/capi_tablette.png" width="120" alt="Capibara mit Tablette und Medikamentendose"><br>
-  <b>Gute Besserung! 💙</b>
-</p>
 
 ## Lizenz
 
