@@ -271,6 +271,7 @@
   .legende i { width: 14px; height: 14px; border-radius: 4px; border: 1px solid #5f5f58; display: inline-block; }
   .z.hervor { fill: color-mix(in srgb, var(--blau) 30%, var(--karte)); }
   .z.an { fill: var(--akzent); stroke: var(--text); stroke-width: 1.6; }
+  .z:focus { outline: none; } /* Antippen/Klicken: kein schwarzer Browser-Kasten; Tastatur s. u. */
   .z:focus-visible { outline: none; stroke: var(--blau); stroke-width: 3; }
   /* „Aus einem Guss“: der Körper bleibt eine Fläche, die Bereiche trennt nur eine feine helle Naht.
      Angetippt/gewählt hebt sich der ganze Bereich farbig hervor (doppelte Kontur statt teurer Leucht-Filter). */

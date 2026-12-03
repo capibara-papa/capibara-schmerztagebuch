@@ -58,6 +58,14 @@ ein paar Tipper am Tag – und macht daraus einen übersichtlichen **Report für
 - 🔒 **Nachvollziehbar** – Einträge werden nie überschrieben; Korrekturen sind neue Fassungen, „irrtümlich“ blendet nur aus.
 - ❤️ **Hilfe & wichtige Nummern** – auf jeder Seite ein Herz mit Notruf und TelefonSeelsorge.
 
+<p align="center">
+  <img src="github_bilder/foto_start.png" width="190" alt="Startseite: Guten Abend, Anna! mit Gedanke für heute und den Knöpfen Zur Doku und Werte">
+  <img src="github_bilder/foto_figur.png" width="190" alt="Neuer Schmerz: Körperfigur zum Antippen mit Direktsuche">
+  <img src="github_bilder/foto_knie.png" width="190" alt="Detailansicht rechtes Knie, der Bereich oberhalb der Kniescheibe leuchtet grün">
+  <img src="github_bilder/foto_verlauf.png" width="190" alt="Verlauf: Kurven für geistiges und körperliches Befinden über 30 Tage"><br>
+  <sub>So sieht es am Handy aus – mit der erfundenen Beispiel-Person „Anna“ und erfundenen Daten.</sub>
+</p>
+
 ## So ist es aufgebaut
 
 <img src="github_bilder/capi_doktor.png" align="right" width="130" alt="Capibara als Arzt mit Klemmbrett">
@@ -96,6 +104,10 @@ Ohne die Datei funktioniert alles andere ganz normal.
 ## 🚀 Updates – was ist neu?
 
 <img src="github_bilder/capi_guter_tag.png" align="right" width="140" alt="Capibara mit Schild „Guter Tag!“ und Sonne">
+
+**03.12.2026 – Jetzt mit echten Bildern aus der App! 📸📱**
+Startseite, Körperfigur, leuchtendes Knie und Verlauf – alles mit der erfundenen Beispiel-Person „Anna“. Und beim
+Antippen einer Stelle stört kein schwarzer Kasten mehr – nur noch sattes Grün. Schick? **NÖ – picobello!**
 
 **02.12.2026 – Unser Maskottchen ist da! 🦫💙**
 Das Schmerztagebuch hat jetzt sein eigenes Capibara: mit Kühlkissen auf dem Kopf, Stift in der Pfote und dem
