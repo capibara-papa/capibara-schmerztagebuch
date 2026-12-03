@@ -275,8 +275,11 @@
   .z:focus-visible { outline: none; stroke: var(--blau); stroke-width: 3; }
   /* „Aus einem Guss“: der Körper bleibt eine Fläche, die Bereiche trennt nur eine feine helle Naht.
      Angetippt/gewählt hebt sich der ganze Bereich farbig hervor (doppelte Kontur statt teurer Leucht-Filter). */
-  .z.guss { fill: transparent; stroke: color-mix(in srgb, var(--leise) 34%, transparent); stroke-width: 1.3;
+  .z.guss { fill: transparent; stroke: color-mix(in srgb, var(--leise) 48%, transparent); stroke-width: 1.4;
             stroke-linejoin: round; }
+  /* K2 (03.12.2026): In Guss-Ansichten sind Zeichenlinien (Schlüsselbein, Muskelbögen, Falten) nur Bleistift –
+     heller und dünner als die Nähte. So sieht man sofort, wo eine antippbare Fläche endet. */
+  .guss-bild .linie { stroke: color-mix(in srgb, var(--leise) 30%, transparent); stroke-width: 0.8; }
   .z.guss.hervor { fill: color-mix(in srgb, var(--blau) 22%, transparent); }
   .z.guss.an { fill: color-mix(in srgb, var(--akzent) 78%, transparent); stroke: var(--karte); stroke-width: 2.2;
                filter: none; }
