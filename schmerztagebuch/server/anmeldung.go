@@ -253,11 +253,20 @@ func (s *Server) passwortAendern(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	neu, _ := bcrypt.GenerateFromPassword([]byte(d.Neu), 12)
-	c, _ := r.Cookie(cookieName)
-	tx, _ := s.db.Begin()
+	// Eigene Sitzung behalten, alle anderen beenden. Ohne Cookie (Anmeldung aus) gibt es keine
+	// eigene Sitzung – dann werden alle Sitzungen dieses Benutzers beendet (altes Passwort ist geprüft).
+	eigene := ""
+	if c, err := r.Cookie(cookieName); err == nil {
+		eigene = sha(c.Value)
+	}
+	tx, err := s.db.Begin()
+	if err != nil {
+		fehler(w, 500, "Datenbank nicht erreichbar.")
+		return
+	}
 	defer tx.Rollback()
 	_, e1 := tx.Exec(`UPDATE benutzer SET passwort_hash = ? WHERE id = ?`, string(neu), b.ID)
-	_, e2 := tx.Exec(`DELETE FROM sitzung WHERE benutzer_id = ? AND token_hash <> ?`, b.ID, sha(c.Value))
+	_, e2 := tx.Exec(`DELETE FROM sitzung WHERE benutzer_id = ? AND token_hash <> ?`, b.ID, eigene)
 	e3 := protokolliere(tx, b.ID, geraetVon(r), "passwort geändert", b.ID, "")
 	if e1 != nil || e2 != nil || e3 != nil || tx.Commit() != nil {
 		fehler(w, 500, "Passwort konnte nicht geändert werden.")
@@ -309,7 +318,11 @@ func (s *Server) benutzerAnlegen(w http.ResponseWriter, r *http.Request) {
 	}
 	hash, _ := bcrypt.GenerateFromPassword([]byte(d.Passwort), 12)
 	id := neueID()
-	tx, _ := s.db.Begin()
+	tx, err := s.db.Begin()
+	if err != nil {
+		fehler(w, 500, "Datenbank nicht erreichbar.")
+		return
+	}
 	defer tx.Rollback()
 	if _, err := tx.Exec(`INSERT INTO benutzer (id, name, rolle, person_id, passwort_hash, angelegt_am, angelegt_von) VALUES (?, ?, ?, ?, ?, ?, ?)`,
 		id, strings.TrimSpace(d.Name), d.Rolle, b.PersonID, string(hash), jetzt(), b.ID); err != nil {

@@ -47,3 +47,31 @@ export async function ausschnittErzeugen(bild: HTMLImageElement, r: { x: number;
 
 /** Adresse eines Fotos auf dem Pi (nur mit Anmeldung abrufbar) */
 export const fotoUrl = (sha: string) => (ALLEIN ? lokaleFotoUrl(sha) : `${BASIS}/api/foto/${sha}`);
+
+/*
+  Ein Foto für das PDF holen. Es wird über ein <canvas> neu als JPEG gespeichert:
+  So steht im PDF garantiert ein JPEG (auch wenn das Original ein PNG ist) und die
+  Datei bleibt handlich. Alles passiert auf dem eigenen Gerät, nichts geht ins Internet.
+  (Aus Export.svelte hierher verschoben, 08.12.2026)
+*/
+export async function jpegHolen(adresse: string): Promise<{ bytes: Uint8Array; breite: number; hoehe: number } | null> {
+  try {
+    const antwort = await fetch(adresse);
+    if (!antwort.ok) return null;
+    const bild = await createImageBitmap(await antwort.blob());
+    const faktor = Math.min(1, 1200 / Math.max(bild.width, bild.height));   // nicht größer als nötig
+    const b = Math.max(1, Math.round(bild.width * faktor));
+    const h = Math.max(1, Math.round(bild.height * faktor));
+    const tafel = document.createElement('canvas');
+    tafel.width = b; tafel.height = h;
+    const stift = tafel.getContext('2d');
+    if (!stift) return null;
+    stift.drawImage(bild, 0, 0, b, h);
+    bild.close();
+    const jpeg: Blob | null = await new Promise((fertig) => tafel.toBlob((x) => fertig(x), 'image/jpeg', 0.82));
+    if (!jpeg) return null;
+    return { bytes: new Uint8Array(await jpeg.arrayBuffer()), breite: b, hoehe: h };
+  } catch {
+    return null;   // lieber ein Foto weniger als ein Bericht, der gar nicht entsteht
+  }
+}

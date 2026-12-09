@@ -13,7 +13,7 @@
   Ein Wert von 0 löscht niemals eine Beschwerde.
 -->
 <script lang="ts">
-  import { ruht, RUHE_TAGE } from '../daten/ruhend';
+  import { ruht } from '../daten/ruhend';
   import { fade, scale } from 'svelte/transition';
   import Koerpergrafik from '../komponenten/Koerpergrafik.svelte';
   import Regler from '../komponenten/Regler.svelte';
@@ -27,7 +27,8 @@
   import Begleitung from '../komponenten/Begleitung.svelte';
   import Stellenbild from '../komponenten/Stellenbild.svelte';
   import Kopf3D from '../komponenten/Kopf3D.svelte';
-  import type { ZeitWert } from '../daten/zeit';
+  import { datumZeitKurz as datum, type ZeitWert } from '../daten/zeit';
+  import BekannteWahl from '../komponenten/BekannteWahl.svelte';
   import { dokuStart } from '../entwurf.svelte';
   import Start from './Start.svelte';
   import HilfeKnopf from '../komponenten/HilfeKnopf.svelte';
@@ -71,7 +72,6 @@
     einstellungen.schmerzAusgeblendet = liste;
     gewaehlteB = gewaehlteB.filter((x) => x !== id);
   }
-  let verstecktOffen = $state(false);
   const datumHeute = new Date().toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' });
 
   // Bekannte Beschwerden, zuletzt benutzte zuerst
@@ -80,7 +80,6 @@
   // 23.11.2026: Beschwerden ohne Wert seit 5 Tagen „ruhen“ – sie stehen unten unter „Länger ohne Eintrag“ (daten/ruhend.ts)
   const sichtbareBekannte = $derived(bekannteListe.filter((b) => !ausgeblendet(b.id) && !ruht(b.id)));
   const ruhendeBekannte = $derived(bekannteListe.filter((b) => !ausgeblendet(b.id) && ruht(b.id)));
-  let ruhendOffen = $state(false);
   const versteckteBekannte = $derived(bekannteListe.filter((b) => ausgeblendet(b.id)));
 
   // Sprung aus der Schnell-Seite übernehmen („Andere Stelle“ oder eine Kachel genauer beschreiben)
@@ -201,8 +200,6 @@
     return schmerzEintraege.findLast((e) => e.stelle === s);
   };
 
-  /** Kurzes Datum für „Letztes Mal“ */
-  const datum = (iso: string) => new Date(iso).toLocaleString('de-DE', { weekday: 'short', day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' });
 
   /** Skala, Schmerzarten und genauere Stelle mit den Werten vom letzten Mal belegen */
   function vorbelegen(s: string) {
@@ -334,59 +331,8 @@
     <Start weiter={sprungUebernehmen} ohneSchmerz schmerzEintragen={() => { weg = 'start'; meldung = ''; window.scrollTo({ top: 0 }); }} />
 
   {:else if abschnitt === 'wahl' && weg === 'verlauf'}
-    <header><h1>Bekannter Schmerz</h1><p class="leise">Tippe an, was du neu bewerten möchtest – mehrere sind möglich.</p></header>
-    <div class="schritt" in:fade={{ duration: 200 }}>
-      <ul class="vorige bekannt">
-        {#each sichtbareBekannte as b (b.id)}
-          {@const l = letzterVon(b.id)}
-          <li class="mit-weg"><button class:an={gewaehlteB.includes(b.id)} aria-pressed={gewaehlteB.includes(b.id)}
-                onclick={() => (gewaehlteB = gewaehlteB.includes(b.id) ? gewaehlteB.filter((x) => x !== b.id) : [...gewaehlteB, b.id])}>
-            <Stellenbild stelle={b.stelle} klein />
-            <span><b>{b.bezeichnung}</b>{#if b.bezeichnung !== b.stelle}<small> · {b.stelle}</small>{/if}<br />
-              <small>{l ? `zuletzt ${l.staerke}/10${l.arten?.length ? ' · ' + l.arten.join(', ') : ''} · ${datum(l.ereignis)}` : 'noch kein Wert'}</small></span>
-          </button>
-          <button class="schmerz-weg" aria-label="{b.bezeichnung} nicht mehr verfolgen" title="Nicht mehr verfolgen" onclick={() => setzeAusgeblendet(b.id, true)}>✕</button></li>
-        {/each}
-      </ul>
-      {#if !sichtbareBekannte.length && ruhendeBekannte.length}
-        <p class="leise">In den letzten {RUHE_TAGE} Tagen hast du keinen Schmerz eingetragen.</p>
-      {/if}
-      {#if ruhendeBekannte.length}
-        <!-- Ruhende Beschwerden: weiter antippbar – ein neuer Wert holt sie in die Liste zurück -->
-        <button class="mini-link" aria-expanded={ruhendOffen || !sichtbareBekannte.length} onclick={() => (ruhendOffen = !ruhendOffen)}>
-          {ruhendOffen || !sichtbareBekannte.length ? '▴' : '▾'} Länger als {RUHE_TAGE} Tage ohne Eintrag ({ruhendeBekannte.length})
-        </button>
-        {#if ruhendOffen || !sichtbareBekannte.length}
-          <ul class="vorige bekannt ruhend">
-            {#each ruhendeBekannte as b (b.id)}
-              {@const l = letzterVon(b.id)}
-              <li class="mit-weg"><button class:an={gewaehlteB.includes(b.id)} aria-pressed={gewaehlteB.includes(b.id)}
-                    onclick={() => (gewaehlteB = gewaehlteB.includes(b.id) ? gewaehlteB.filter((x) => x !== b.id) : [...gewaehlteB, b.id])}>
-                <Stellenbild stelle={b.stelle} klein />
-                <span><b>{b.bezeichnung}</b>{#if b.bezeichnung !== b.stelle}<small> · {b.stelle}</small>{/if}<br />
-                  <small>{l ? `zuletzt ${l.staerke}/10 · ${datum(l.ereignis)}` : 'noch kein Wert'}</small></span>
-              </button>
-              <button class="schmerz-weg" aria-label="{b.bezeichnung} nicht mehr verfolgen" title="Nicht mehr verfolgen" onclick={() => setzeAusgeblendet(b.id, true)}>✕</button></li>
-            {/each}
-          </ul>
-        {/if}
-      {/if}
-      {#if versteckteBekannte.length}
-        <button class="mini-link" aria-expanded={verstecktOffen} onclick={() => (verstecktOffen = !verstecktOffen)}>
-          {verstecktOffen ? '▴' : '▾'} Nicht mehr verfolgt ({versteckteBekannte.length})
-        </button>
-        {#if verstecktOffen}
-          <div class="versteckt">
-            {#each versteckteBekannte as b (b.id)}<button class="chip" onclick={() => setzeAusgeblendet(b.id, false)}>↩ {b.bezeichnung}</button>{/each}
-          </div>
-        {/if}
-      {/if}
-      {#if meldung}<p class="meldung" role="status">{meldung}</p>{/if}
-      <div class="unten">
-        <button class="zweit" onclick={() => { weg = 'start'; gewaehlteB = []; meldung = ''; }}>← Zurück</button>
-        <button class="haupt" onclick={bekannteWeiter}>Weiter{gewaehlteB.length ? ` (${gewaehlteB.length})` : ''} →</button>
-      </div>
-    </div>
+    <BekannteWahl sichtbare={sichtbareBekannte} ruhende={ruhendeBekannte} versteckte={versteckteBekannte} bind:gewaehlteB {meldung}
+                  {letzterVon} ausblenden={setzeAusgeblendet} zurueck={() => { weg = 'start'; gewaehlteB = []; meldung = ''; }} weiter={bekannteWeiter} />
 
   {:else if abschnitt === 'wahl'}
     <header><h1>Neuer Schmerz</h1><p class="leise">Wo tut es weh?</p></header>
@@ -601,18 +547,6 @@
   .ohne-schmerz { min-height: 48px; margin: 0 auto; padding: 0 18px; border-radius: 999px; cursor: pointer; font: inherit; color: var(--blau);
     background: transparent; border: 1.5px solid color-mix(in srgb, var(--blau) 45%, transparent); }
   /* Liste „Alter Schmerz“ mit ✕ */
-  .mit-weg { position: relative; }
-  .mit-weg > button:first-child { padding-right: 42px; }
-  /* „.vorige button“ gilt sonst auch fürs ✕ (breit, mit Rahmen) – hier ausdrücklich klein und ohne Rahmen */
-  .vorige li .schmerz-weg { position: absolute; top: 4px; right: 4px; width: 36px; height: 36px; min-height: 0; padding: 0; display: grid; place-items: center;
-    border: none; background: none; box-shadow: none; cursor: pointer; color: var(--leise); border-radius: 50%; font: inherit; }
-  .vorige li .schmerz-weg:hover, .vorige li .schmerz-weg:focus-visible { color: #c0392b; background: color-mix(in srgb, var(--leise) 12%, transparent); }
-  .mini-link { margin: 8px auto 0; min-height: 40px; padding: 0 14px; border-radius: 999px; cursor: pointer; font: inherit; font-size: 0.9rem;
-    color: var(--text); background: transparent; border: 1.5px solid color-mix(in srgb, var(--leise) 40%, transparent); }
-  .versteckt { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 8px; }
-  .chip { min-height: 40px; padding: 0 14px; border-radius: 999px; cursor: pointer; font: inherit; color: var(--text);
-    background: var(--hintergrund); border: 1.5px solid color-mix(in srgb, var(--leise) 30%, transparent); }
-  .bekannt { max-width: 640px; width: 100%; margin: 0 auto; }
   .neuname { display: grid; gap: 6px; margin-top: 12px; padding-top: 12px; border-top: 1px solid color-mix(in srgb, var(--leise) 25%, transparent); }
   .neuname input { min-height: 48px; border-radius: 12px; padding: 0 12px; font: inherit; color: var(--text);
     background: var(--hintergrund); border: 1px solid color-mix(in srgb, var(--leise) 40%, transparent); }
@@ -666,13 +600,5 @@
   .dialog { max-width: 460px; width: 100%; }
   .dialog h2 { margin-top: 0; }
   .antworten { display: grid; gap: 8px; }
-  /* Liste „Bekannter Schmerz“ */
-  .vorige { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-  .vorige button { width: 100%; display: flex; align-items: center; justify-content: center; gap: 10px; text-align: left; min-height: 56px; padding: 6px 10px;
-    border-radius: 12px; cursor: pointer; font: inherit; color: var(--text); background: transparent; border: 1.5px solid color-mix(in srgb, var(--leise) 40%, transparent); }
-  .vorige button.an { background: color-mix(in srgb, var(--blau) 22%, white); border-color: var(--blau); }
-  .vorige small { color: var(--leise); }
-  .vorige.bekannt { margin-inline: auto; }
-  .vorige.ruhend li > button:first-child { opacity: 0.8; }
   .vorher { margin: 0 0 10px; padding: 8px 12px; border-radius: 10px; background: color-mix(in srgb, var(--blau) 15%, white); color: #2E3A44; }
 </style>

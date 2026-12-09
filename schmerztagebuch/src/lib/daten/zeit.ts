@@ -49,3 +49,17 @@ export function zeitText(ereignis: string, zeit?: Zeitangabe): string {
 
 /** Wurde der Eintrag deutlich später eingetragen, als das Ereignis war? (mehr als 1 Stunde) */
 export const nachgetragen = (ereignis: string, eingabe: string) => Date.parse(eingabe) - Date.parse(ereignis) > 3_600_000;
+
+/** Liegt ein Zeitpunkt (ISO) auf dem heutigen Kalendertag? */
+export const istHeute = (iso?: string) => !!iso && new Date(iso).toDateString() === new Date().toDateString();
+
+/** Kurz für Listen: „heute 14:05“ oder „Mo., 17.11.“ (aus Start.svelte, 09.12.2026) */
+export const wannKurz = (iso?: string) => {
+  if (!iso) return '';
+  const d = new Date(iso);
+  if (istHeute(iso)) return 'heute ' + d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+  return d.toLocaleDateString('de-DE', { weekday: 'short', day: 'numeric', month: 'numeric' });
+};
+
+/** Kurz mit Wochentag und Uhrzeit: „Mo., 16.11., 14:10“ (aus Dokumentation.svelte, 09.12.2026) */
+export const datumZeitKurz = (iso: string) => new Date(iso).toLocaleString('de-DE', { weekday: 'short', day: 'numeric', month: 'numeric', hour: '2-digit', minute: '2-digit' });

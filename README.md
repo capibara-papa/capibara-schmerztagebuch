@@ -109,6 +109,15 @@ Ohne die Datei funktioniert alles andere ganz normal.
 
 <img src="github_bilder/capi_guter_tag.png" align="right" width="140" alt="Capibara mit Schild „Guter Tag!“ und Sonne">
 
+**09.12.2026 – Aufgeräumt bis in die letzte Schublade! 🧹**
+Drei große Programmteile sind jetzt in kleine, übersichtliche Bausteine zerlegt: das Arztblatt mit PDF und Tabelle,
+die Medikamenten-Karte und die Liste „Bekannter Schmerz“. Keine Datei ist mehr länger als rund 600 Zeilen. Vorher und
+nachher Pixel für Pixel verglichen – alles sieht genau gleich aus. Nur aufgeräumt? **NÖ – blitzblank!**
+
+**08.12.2026 – Fremde Seiten bleiben draußen! 🛡️**
+Der Server nimmt Änderungen jetzt nur noch von der eigenen Seite an. Versucht eine fremde Webseite heimlich etwas
+einzutragen oder zu löschen, gibt es eine klare Absage. Mit 17 Prüffällen abgesichert. Sicher? **NÖ – bombensicher!**
+
 **03.12.2026 – Klare Kante, zarter Strich! ✏️**
 In den Detailansichten sieht man jetzt auf einen Blick, wo eine Stelle anfängt und aufhört: Die Nähte zwischen den
 Flächen sind kräftig, Schlüsselbein, Muskelbögen und Falten liegen nur noch hauchzart wie Bleistift darunter.

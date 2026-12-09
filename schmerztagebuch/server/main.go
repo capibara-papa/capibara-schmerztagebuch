@@ -127,7 +127,7 @@ func main() {
 
 	srv := &http.Server{
 		Addr:              k.Adresse,
-		Handler:           sicherheitsKoepfe(mux),
+		Handler:           sicherheitsKoepfe(fremdeSeitenSperren(mux)), // herkunft.go: Schutz vor fremden Webseiten
 		ReadHeaderTimeout: 10 * time.Second,
 		ReadTimeout:       60 * time.Second, // großzügig für spätere Foto-Uploads
 		WriteTimeout:      60 * time.Second,
