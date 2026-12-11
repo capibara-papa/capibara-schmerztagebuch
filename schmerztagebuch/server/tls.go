@@ -20,35 +20,84 @@ import (
 	"encoding/pem"
 	"errors"
 	"fmt"
+	"log"
 	"math/big"
 	"net"
 	"os"
 	"path/filepath"
 	"slices"
+	"sync/atomic"
 	"time"
 )
 
+// serverLaufzeitTage: Gültigkeit neuer Server-Zertifikate (397 Tage – das akzeptieren alle Handys).
+// Als Variable, damit Tests kurzlebige Zertifikate erzeugen können.
+var serverLaufzeitTage = 397
+
 // bereiteTLS sorgt für gültige Zertifikate und liefert die TLS-Einstellungen für den Server.
+// Das Zertifikat wird über GetCertificate ausgeliefert; ein Hintergrund-Auftrag prüft alle 24 Stunden,
+// ob es erneuert werden muss – so bleibt HTTPS auch ohne Neustart gültig.
 func bereiteTLS(ordner string) (*tls.Config, error) {
 	if err := os.MkdirAll(ordner, 0o700); err != nil {
 		return nil, err
 	}
+	aktuell := new(atomic.Pointer[tls.Certificate])
+	if err := erneuereWennNoetig(ordner, aktuell); err != nil {
+		return nil, err
+	}
+	go func() {
+		for {
+			time.Sleep(24 * time.Hour)
+			if err := erneuereWennNoetig(ordner, aktuell); err != nil {
+				log.Printf("TLS-Zertifikat nicht erneuert: %v", err)
+			}
+		}
+	}()
+	return tlsKonfigFuer(aktuell), nil
+}
+
+// tlsKonfigFuer liefert TLS-Einstellungen, die immer das gerade gültige Zertifikat ausliefern.
+func tlsKonfigFuer(aktuell *atomic.Pointer[tls.Certificate]) *tls.Config {
+	return &tls.Config{
+		GetCertificate: func(*tls.ClientHelloInfo) (*tls.Certificate, error) {
+			if z := aktuell.Load(); z != nil {
+				return z, nil
+			}
+			return nil, errors.New("kein Server-Zertifikat geladen")
+		},
+		MinVersion: tls.VersionTLS12,
+	}
+}
+
+// erneuereWennNoetig stellt das Server-Zertifikat neu aus, wenn es fehlt, bald abläuft oder nicht
+// mehr alle Namen/IPs abdeckt, und legt das gültige Zertifikat in „ziel“ ab.
+// Ist nichts zu tun und schon ein Zertifikat geladen, bleibt alles unverändert.
+func erneuereWennNoetig(ordner string, ziel *atomic.Pointer[tls.Certificate]) error {
 	caZert, caSchluessel, err := ladeOderErzeugeCA(ordner)
 	if err != nil {
-		return nil, fmt.Errorf("Zertifizierungsstelle: %w", err)
+		return fmt.Errorf("Zertifizierungsstelle: %w", err)
 	}
 	namen, ips := eigeneAdressen()
 	zertPfad, schlPfad := filepath.Join(ordner, "server.crt"), filepath.Join(ordner, "server.key")
+	neu := false
 	if !serverZertifikatPasst(zertPfad, namen, ips) {
 		if err := erzeugeServerZertifikat(zertPfad, schlPfad, caZert, caSchluessel, namen, ips); err != nil {
-			return nil, fmt.Errorf("Server-Zertifikat: %w", err)
+			return fmt.Errorf("Server-Zertifikat: %w", err)
 		}
+		neu = true
+	}
+	if !neu && ziel.Load() != nil {
+		return nil
 	}
 	paar, err := tls.LoadX509KeyPair(zertPfad, schlPfad)
 	if err != nil {
-		return nil, err
+		return err
 	}
-	return &tls.Config{Certificates: []tls.Certificate{paar}, MinVersion: tls.VersionTLS12}, nil
+	ziel.Store(&paar)
+	if neu {
+		log.Printf("TLS: neues Server-Zertifikat ausgestellt")
+	}
+	return nil
 }
 
 // eigeneAdressen: Rechnername (auch mit .local) und alle IP-Adressen dieses Pi.
@@ -137,7 +186,7 @@ func erzeugeServerZertifikat(zertPfad, schlPfad string, ca *x509.Certificate, ca
 		SerialNumber: zufallsNummer(),
 		Subject:      pkix.Name{CommonName: "Schmerztagebuch auf " + namen[len(namen)-1]},
 		NotBefore:    time.Now().Add(-time.Hour),
-		NotAfter:     time.Now().AddDate(0, 0, 397),
+		NotAfter:     time.Now().AddDate(0, 0, serverLaufzeitTage),
 		KeyUsage:     x509.KeyUsageDigitalSignature,
 		ExtKeyUsage:  []x509.ExtKeyUsage{x509.ExtKeyUsageServerAuth},
 		DNSNames:     namen,

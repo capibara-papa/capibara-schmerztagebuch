@@ -16,7 +16,8 @@ import { uuid } from './uuid';
 
 /** Zustand der Anmeldung (reaktiv für die ganze App) */
 export const sitzung = $state({
-  stand: 'laden' as 'laden' | 'anmelden' | 'angemeldet' | 'offline',
+  // 'lesefehler' = Handy-App: das Tagebuch auf dem Gerät lässt sich nicht lesen (Daten bleiben unangetastet)
+  stand: 'laden' as 'laden' | 'anmelden' | 'angemeldet' | 'offline' | 'lesefehler',
   eingerichtet: true,               // false = es gibt noch kein Konto → „Konto anlegen“ zeigen
   benutzer: null as null | { id: string; name: string; rolle: 'betroffen' | 'betreuung'; person_id: string },
   vorname: '',
@@ -76,7 +77,14 @@ export async function api<T>(pfad: string, daten?: unknown): Promise<T> {
 /** Beim Start: bin ich noch angemeldet? Gibt es schon ein Konto? */
 export async function pruefeSitzung(): Promise<void> {
   if (ALLEIN) {
-    const r = await lokal('ich');
+    let r: Awaited<ReturnType<typeof lokal>>;
+    try {
+      r = await lokal('ich');
+    } catch {
+      // Alle Datendateien beschädigt: nichts überschreiben, Hinweis + „Erneut versuchen“ zeigen
+      sitzung.stand = 'lesefehler';
+      return;
+    }
     const d = r.inhalt as { benutzer: typeof sitzung.benutzer; vorname: string; abmelden_minuten: number; anmeldung: boolean };
     if (r.status === 200) {
       sitzung.benutzer = d.benutzer; sitzung.vorname = d.vorname; sitzung.minuten = d.abmelden_minuten;

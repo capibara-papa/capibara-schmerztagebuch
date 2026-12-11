@@ -33,16 +33,22 @@ type schluesselTyp struct{}
 // benutzerAus holt den angemeldeten Benutzer aus dem Anfrage-Zusammenhang.
 func benutzerAus(r *http.Request) Benutzer { return r.Context().Value(schluesselTyp{}).(Benutzer) }
 
-// anzahlBenutzer: 0 bedeutet „App ist noch nicht eingerichtet“.
-func (s *Server) anzahlBenutzer() int {
+// anzahlBenutzer: 0 bedeutet „App ist noch nicht eingerichtet“. Bei einem Datenbankfehler kommt der
+// Fehler zurück – nie 0, denn „nicht eingerichtet“ würde das Anlegen eines neuen Kontos anbieten.
+func (s *Server) anzahlBenutzer() (int, error) {
 	var n int
-	_ = s.db.QueryRow(`SELECT COUNT(*) FROM benutzer`).Scan(&n)
-	return n
+	err := s.db.QueryRow(`SELECT COUNT(*) FROM benutzer`).Scan(&n)
+	return n, err
 }
 
 // status: einfache Lebenszeichen-Abfrage (auch für die Systemüberwachung), ohne Gesundheitsdaten.
 func (s *Server) status(w http.ResponseWriter, r *http.Request) {
-	antworte(w, 200, map[string]any{"ok": true, "eingerichtet": s.anzahlBenutzer() > 0, "zeit": jetzt()})
+	n, err := s.anzahlBenutzer()
+	if err != nil {
+		fehler(w, 500, "Datenbank nicht erreichbar.")
+		return
+	}
+	antworte(w, 200, map[string]any{"ok": true, "eingerichtet": n > 0, "zeit": jetzt()})
 }
 
 // sitzungsBenutzer prüft das Sitzungs-Cookie. Abgelaufene Sitzungen werden entfernt.
@@ -94,7 +100,12 @@ func (s *Server) ich(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		hb, frei := s.ohnePasswort()
 		if !frei {
-			antworte(w, http.StatusUnauthorized, map[string]any{"eingerichtet": s.anzahlBenutzer() > 0, "anmeldung": pflicht})
+			n, err := s.anzahlBenutzer()
+			if err != nil {
+				fehler(w, 500, "Datenbank nicht erreichbar.")
+				return
+			}
+			antworte(w, http.StatusUnauthorized, map[string]any{"eingerichtet": n > 0, "anmeldung": pflicht})
 			return
 		}
 		b = hb // Anmeldung ausgeschaltet: Hauptbenutzer ohne Passwort
@@ -170,7 +181,10 @@ func (s *Server) einrichten(w http.ResponseWriter, r *http.Request) {
 	}
 	defer tx.Rollback()
 	var n int
-	_ = tx.QueryRow(`SELECT COUNT(*) FROM benutzer`).Scan(&n)
+	if err := tx.QueryRow(`SELECT COUNT(*) FROM benutzer`).Scan(&n); err != nil {
+		fehler(w, 500, "Datenbank nicht erreichbar.")
+		return
+	}
 	if n > 0 {
 		fehler(w, 409, "Die App ist bereits eingerichtet. Bitte melde dich an.")
 		return
@@ -192,18 +206,30 @@ func (s *Server) einrichten(w http.ResponseWriter, r *http.Request) {
 	antworte(w, 200, map[string]bool{"ok": true})
 }
 
-// anmelden: Name + Passwort prüfen. Bei Fehlern kurze Wartezeit gegen Durchprobieren.
+// anmelden: Name + Passwort prüfen. Bei Fehlern kurze Wartezeit, nach 5 Fehlversuchen eine
+// wachsende Sperre (bremse.go) gegen Durchprobieren.
 func (s *Server) anmelden(w http.ResponseWriter, r *http.Request) {
 	var d anmeldeDaten
 	if err := lies(r, &d); err != nil {
 		fehler(w, 400, "Ungültige Anfrage.")
 		return
 	}
+	name := strings.TrimSpace(d.Name)
+	schluessel := bremsSchluessel(r, name)
+	if rest, ja := anmeldeBremse.gesperrt(schluessel); ja {
+		zuVieleVersuche(w, rest) // ohne Datenbank und ohne Protokoll: Sperre nicht als Hebel nutzbar
+		return
+	}
 	var id, hash string
-	err := s.db.QueryRow(`SELECT id, passwort_hash FROM benutzer WHERE name = ? AND aktiv = 1`, strings.TrimSpace(d.Name)).Scan(&id, &hash)
-	if err != nil || bcrypt.CompareHashAndPassword([]byte(hash), []byte(d.Passwort)) != nil {
-		time.Sleep(1500 * time.Millisecond)
-		_ = protokolliere(s.db, "", geraetVon(r), "anmeldung fehlgeschlagen", "", "Name: "+strings.TrimSpace(d.Name))
+	var err error
+	zuLang := len([]rune(name)) > bremseMaxName
+	if !zuLang {
+		err = s.db.QueryRow(`SELECT id, passwort_hash FROM benutzer WHERE name = ? AND aktiv = 1`, name).Scan(&id, &hash)
+	}
+	if zuLang || err != nil || bcrypt.CompareHashAndPassword([]byte(hash), []byte(d.Passwort)) != nil {
+		anmeldeBremse.fehlschlag(schluessel)
+		time.Sleep(fehlWartezeit)
+		_ = protokolliere(s.db, "", geraetVon(r), "anmeldung fehlgeschlagen", "", "Name: "+kuerze(name, bremseMaxName))
 		fehler(w, 401, "Benutzername oder Passwort stimmt nicht.")
 		return
 	}
@@ -217,6 +243,7 @@ func (s *Server) anmelden(w http.ResponseWriter, r *http.Request) {
 		fehler(w, 500, "Anmeldung fehlgeschlagen.")
 		return
 	}
+	anmeldeBremse.erfolg(schluessel)
 	antworte(w, 200, map[string]bool{"ok": true})
 }
 
@@ -241,13 +268,23 @@ func (s *Server) passwortAendern(w http.ResponseWriter, r *http.Request) {
 		fehler(w, 400, "Ungültige Anfrage.")
 		return
 	}
+	schluessel := bremsSchluessel(r, b.Name)
+	if rest, ja := anmeldeBremse.gesperrt(schluessel); ja {
+		zuVieleVersuche(w, rest)
+		return
+	}
 	var hash string
-	_ = s.db.QueryRow(`SELECT passwort_hash FROM benutzer WHERE id = ?`, b.ID).Scan(&hash)
+	if err := s.db.QueryRow(`SELECT passwort_hash FROM benutzer WHERE id = ?`, b.ID).Scan(&hash); err != nil {
+		fehler(w, 500, "Datenbank nicht erreichbar.")
+		return
+	}
 	if bcrypt.CompareHashAndPassword([]byte(hash), []byte(d.Alt)) != nil {
-		time.Sleep(1500 * time.Millisecond)
+		anmeldeBremse.fehlschlag(schluessel)
+		time.Sleep(fehlWartezeit)
 		fehler(w, 401, "Das bisherige Passwort stimmt nicht.")
 		return
 	}
+	anmeldeBremse.erfolg(schluessel)
 	if m := pruefeEingaben(anmeldeDaten{Name: b.Name, Passwort: d.Neu}); m != "" {
 		fehler(w, 400, m)
 		return
@@ -289,8 +326,15 @@ func (s *Server) benutzerListe(w http.ResponseWriter, r *http.Request) {
 		var x Benutzer
 		var aktiv int
 		var am string
-		_ = zeilen.Scan(&x.ID, &x.Name, &x.Rolle, &x.PersonID, &aktiv, &am)
+		if err := zeilen.Scan(&x.ID, &x.Name, &x.Rolle, &x.PersonID, &aktiv, &am); err != nil {
+			fehler(w, 500, "Datenbank nicht lesbar.")
+			return
+		}
 		liste = append(liste, map[string]any{"id": x.ID, "name": x.Name, "rolle": x.Rolle, "aktiv": aktiv == 1, "angelegt_am": am})
+	}
+	if zeilen.Err() != nil {
+		fehler(w, 500, "Datenbank nicht lesbar.")
+		return
 	}
 	antworte(w, 200, liste)
 }

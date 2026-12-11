@@ -109,6 +109,12 @@ Ohne die Datei funktioniert alles andere ganz normal.
 
 <img src="github_bilder/capi_guter_tag.png" align="right" width="140" alt="Capibara mit Schild „Guter Tag!“ und Sonne">
 
+**10.12.2026 – Panzerschrank-Update! 🔐**
+Ein ganzes Prüf-Team hat das Tagebuch auf links gedreht: Die Handy-App speichert jetzt absturzsicher – selbst wenn
+der Akku mitten im Speichern stirbt, ist nichts weg. Nach langer Zeit ohne Netz gleicht sich alles in kleinen Portionen ab
+(getestet mit 1.200 wartenden Einträgen). Wer Passwörter durchprobiert, wird ausgebremst, Erinnerungen lassen sich nicht
+mehr missbrauchen, und das Sicherheits-Zertifikat erneuert sich von selbst. Sicher? **NÖ – tresorsicher!**
+
 **09.12.2026 – Aufgeräumt bis in die letzte Schublade! 🧹**
 Drei große Programmteile sind jetzt in kleine, übersichtliche Bausteine zerlegt: das Arztblatt mit PDF und Tabelle,
 die Medikamenten-Karte und die Liste „Bekannter Schmerz“. Keine Datei ist mehr länger als rund 600 Zeilen. Vorher und

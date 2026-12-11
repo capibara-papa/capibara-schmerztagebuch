@@ -70,27 +70,9 @@ func (s *Server) fotoHochladen(w http.ResponseWriter, r *http.Request) {
 		fehler(w, 500, "Fotoordner nicht anlegbar.")
 		return
 	}
-	pfad := filepath.Join(s.fotoOrdner(), summe+"."+endung)
-	if _, err := os.Stat(pfad); os.IsNotExist(err) {
-		// Erst in eine Zwischendatei schreiben, auf die Karte zwingen, dann umbenennen →
-		// nie eine halb geschriebene Datei unter dem endgültigen Namen
-		tmp := pfad + ".neu"
-		f, err := os.OpenFile(tmp, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o600)
-		if err == nil {
-			_, err = f.Write(roh)
-			if err == nil {
-				err = f.Sync()
-			}
-			f.Close()
-		}
-		if err == nil {
-			err = os.Rename(tmp, pfad)
-		}
-		if err != nil {
-			os.Remove(tmp)
-			fehler(w, 500, "Foto konnte nicht gespeichert werden.")
-			return
-		}
+	if err := fotoAblegen(s.fotoOrdner(), summe, endung, roh); err != nil {
+		fehler(w, 500, "Foto konnte nicht gespeichert werden.")
+		return
 	}
 	tx, err := s.db.Begin()
 	if err != nil {
@@ -115,6 +97,44 @@ func (s *Server) fotoHochladen(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	antworte(w, 200, map[string]any{"sha": summe, "typ": typ, "groesse": len(roh)})
+}
+
+// fotoAblegen speichert ein Bild unter <ordner>/<summe>.<endung>, falls es dort noch nicht liegt.
+// Erst in eine eigene Zwischendatei (eindeutiger Name, auch bei gleichzeitigem Hochladen desselben Bildes)
+// schreiben, auf die Karte zwingen, dann umbenennen → nie eine halb geschriebene Datei unter dem
+// endgültigen Namen. Ist die Datei inzwischen da (paralleles Hochladen), ist das kein Fehler.
+func fotoAblegen(ordner, summe, endung string, roh []byte) error {
+	pfad := filepath.Join(ordner, summe+"."+endung)
+	if _, err := os.Stat(pfad); err == nil {
+		return nil
+	}
+	f, err := os.CreateTemp(ordner, summe+".*.neu")
+	if err != nil {
+		return err
+	}
+	tmp := f.Name()
+	_, err = f.Write(roh)
+	if err == nil {
+		err = f.Sync()
+	}
+	if e := f.Close(); err == nil {
+		err = e
+	}
+	if err == nil {
+		if _, e := os.Stat(pfad); e == nil {
+			os.Remove(tmp) // ein gleichzeitiges Hochladen war schneller – Inhalt ist gleich
+			return nil
+		}
+		err = os.Rename(tmp, pfad)
+	}
+	if err != nil {
+		os.Remove(tmp)
+		if _, e := os.Stat(pfad); e == nil {
+			return nil // z. B. Umbenennen scheiterte, weil die Datei gerade entstanden ist
+		}
+		return err
+	}
+	return nil
 }
 
 // fotoLesen liefert ein Foto – nur, wenn es zum Tagebuch des angemeldeten Benutzers gehört.
@@ -181,22 +201,49 @@ func (s *Server) dokumentEintragPruefen(inhalt, person string) string {
 }
 
 // fotosPruefen rechnet den Prüfwert jeder Fotodatei nach (Teil der Datenprüfung).
+// Erst werden alle Einträge gelesen und die Abfrage geschlossen, dann wird gerechnet –
+// so blockiert das lange Nachrechnen nicht die (einzige) Datenbankverbindung.
 func (s *Server) fotosPruefen() (anzahl int, abweichend []string) {
 	abweichend = []string{}
 	zeilen, err := s.db.Query(`SELECT DISTINCT sha, typ FROM foto`)
 	if err != nil {
 		return 0, []string{"Datenbank"}
 	}
-	defer zeilen.Close()
+	type fotoZeile struct{ summe, typ string }
+	liste := []fotoZeile{}
 	for zeilen.Next() {
-		var summe, typ string
-		_ = zeilen.Scan(&summe, &typ)
+		var z fotoZeile
+		if err := zeilen.Scan(&z.summe, &z.typ); err != nil {
+			anzahl++
+			abweichend = append(abweichend, "Datenbank: Zeile nicht lesbar")
+			continue
+		}
+		liste = append(liste, z)
+	}
+	lesefehler := zeilen.Err()
+	zeilen.Close()
+	if lesefehler != nil {
+		abweichend = append(abweichend, "Datenbank")
+	}
+	for _, z := range liste {
 		anzahl++
-		roh, err := os.ReadFile(filepath.Join(s.fotoOrdner(), summe+"."+fotoTypen[typ]))
-		s1 := sha256.Sum256(roh)
-		if err != nil || hex.EncodeToString(s1[:]) != summe {
-			abweichend = append(abweichend, summe)
+		if !dateiPasst(filepath.Join(s.fotoOrdner(), z.summe+"."+fotoTypen[z.typ]), z.summe) {
+			abweichend = append(abweichend, z.summe)
 		}
 	}
 	return anzahl, abweichend
+}
+
+// dateiPasst: Hat die Datei genau den erwarteten SHA-256-Prüfwert? (liest stückweise, nicht alles auf einmal)
+func dateiPasst(pfad, summe string) bool {
+	f, err := os.Open(pfad)
+	if err != nil {
+		return false
+	}
+	defer f.Close()
+	h := sha256.New()
+	if _, err := io.Copy(h, f); err != nil {
+		return false
+	}
+	return hex.EncodeToString(h.Sum(nil)) == summe
 }

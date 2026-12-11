@@ -18,6 +18,7 @@ import { einstellungen } from '../einstellungen.svelte';
 import { anamnese, gewichte } from '../anamnese.svelte';
 import { entwurf, heute } from '../entwurf.svelte';
 import { uuid } from '../uuid';
+import { inPakete } from './pakete';
 
 // ---------- Datentypen der Oberfläche ----------
 export interface Befindlichkeit {
@@ -367,21 +368,33 @@ export function alsIrrtuemlichMarkieren(id: string, grund: string): void {
 // ---------- Übertragen ----------
 let sendetGerade = false;
 let nochmal = false; // während des Sendens kam ein neuer Eintrag dazu
-/** Schickt alle wartenden Einträge an den Pi (bereits angekommene werden erkannt) */
+type Nutzdaten = Pick<Roh, 'id' | 'art' | 'ereignis' | 'eingabe' | 'ersetzt' | 'inhalt'>;
+/** Antworttext des Servers bei HTTP 400 (zu viele Einträge / zu groß, server/daten.go) */
+const ABGELEHNT = 'Ungültige Anfrage.';
+
+/**
+ * Schickt alle wartenden Einträge an den Pi (bereits angekommene werden erkannt).
+ * In Paketen (pakete.ts), weil der Server je Anfrage höchstens 500 Einträge / 2 MB annimmt –
+ * sonst hinge der Abgleich nach langer Zeit ohne Verbindung für immer fest.
+ */
 export async function senden(): Promise<void> {
   if (sitzung.stand !== 'angemeldet') return;
   if (sendetGerade) { nochmal = true; return; } // läuft schon: danach sofort noch einmal senden
-  const liste = warteschlange();
-  if (!liste.length) { speicherStand.offen = 0; return; }
+  if (!warteschlange().length) { speicherStand.offen = 0; return; }
   sendetGerade = true;
+  const versucht = new Set<string>();       // in diesem Durchgang schon geschickt (auch abgelehnte)
+  const abgelehnt: string[] = [];           // Gründe der abgelehnten Einträge
   try {
-    // Nur die Felder, die der Pi annimmt
-    const eintraege = liste.map(({ id, art, ereignis, eingabe, ersetzt, inhalt }) => ({ id, art, ereignis, eingabe, ersetzt, inhalt }));
-    const r = await api<{ ergebnis: Record<string, string> }>('daten', { eintraege });
-    const angekommen = new Set(Object.entries(r.ergebnis).filter(([, s]) => s === 'gespeichert' || s === 'bereits vorhanden').map(([id]) => id));
-    const fehlerhaft = Object.entries(r.ergebnis).filter(([id]) => !angekommen.has(id));
-    setzeWarteschlange(warteschlange().filter((e) => !angekommen.has(e.id)));
-    speicherStand.fehler = fehlerhaft.length ? `${fehlerhaft.length} Eintrag/Einträge abgelehnt: ${fehlerhaft[0][1]}` : '';
+    for (;;) {
+      if (sitzung.stand !== 'angemeldet') break;
+      // Jedes Paket aus der frisch gelesenen Warteschlange (inzwischen Neues kommt mit)
+      const rest = warteschlange().filter((e) => !versucht.has(e.id));
+      if (!rest.length) break;
+      // Nur die Felder, die der Pi annimmt
+      const paket = inPakete(rest.map(({ id, art, ereignis, eingabe, ersetzt, inhalt }): Nutzdaten => ({ id, art, ereignis, eingabe, ersetzt, inhalt })))[0];
+      await paketSenden(paket, versucht, abgelehnt);
+    }
+    speicherStand.fehler = abgelehnt.length ? `${abgelehnt.length} Eintrag/Einträge abgelehnt: ${abgelehnt[0]}` : '';
     speicherStand.offline = false;
   } catch (e) {
     speicherStand.offline = true; // später erneut versuchen
@@ -390,6 +403,34 @@ export async function senden(): Promise<void> {
     sendetGerade = false;
     if (nochmal) { nochmal = false; void senden(); }
   }
+}
+
+/**
+ * Schickt ein Paket; angenommene Einträge verlassen sofort die Warteschlange.
+ * Lehnt der Server das ganze Paket ab (HTTP 400), wird es halbiert, bis einzelne Einträge übrig sind –
+ * ein abgelehnter Einzeleintrag bleibt in der Warteschlange, die übrigen kommen trotzdem an.
+ * Netzfehler werden weitergereicht (= Abbruch, später erneut versuchen).
+ */
+async function paketSenden(paket: Nutzdaten[], versucht: Set<string>, abgelehnt: string[]): Promise<void> {
+  let r: { ergebnis: Record<string, string> };
+  try {
+    r = await api<{ ergebnis: Record<string, string> }>('daten', { eintraege: paket });
+  } catch (e) {
+    if ((e as Error).message !== ABGELEHNT || sitzung.stand !== 'angemeldet') throw e;
+    if (paket.length > 1) {
+      const mitte = Math.ceil(paket.length / 2);
+      await paketSenden(paket.slice(0, mitte), versucht, abgelehnt);
+      await paketSenden(paket.slice(mitte), versucht, abgelehnt);
+      return;
+    }
+    versucht.add(paket[0].id);
+    abgelehnt.push(ABGELEHNT);
+    return;
+  }
+  for (const e of paket) versucht.add(e.id); // auch ohne Antwort zur Kennung: kein Endlos-Senden
+  const angekommen = new Set(Object.entries(r.ergebnis).filter(([, s]) => s === 'gespeichert' || s === 'bereits vorhanden').map(([id]) => id));
+  for (const [id, s] of Object.entries(r.ergebnis)) if (!angekommen.has(id)) abgelehnt.push(s);
+  setzeWarteschlange(warteschlange().filter((e) => !angekommen.has(e.id)));
 }
 
 // Alle 30 Sekunden und beim Wiederkehren der Verbindung Wartendes erneut senden

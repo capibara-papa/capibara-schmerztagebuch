@@ -52,8 +52,11 @@ http.createServer((req, res) => {
     req.on('end', () => {
       const ergebnis = {};
       try {
+        // Gleiche Grenzen wie server/daten.go + datenbank.go: höchstens 500 Einträge und 2 MB je Anfrage
+        const liste = JSON.parse(roh).eintraege ?? [];
+        if (Buffer.byteLength(roh) > 2 << 20 || !liste.length || liste.length > 500) return json(res, { fehler: 'Ungültige Anfrage.' }, 400);
         const bekannt = new Set(DATEN.map((e) => e.id));
-        for (const e of JSON.parse(roh).eintraege ?? []) {
+        for (const e of liste) {
           if (bekannt.has(e.id)) { ergebnis[e.id] = 'bereits vorhanden'; continue; }
           if (!ERLAUBTE_ARTEN.has(e.art)) { ergebnis[e.id] = 'unbekannte Art'; continue; }
           // wie der echte Server: eine Korrektur muss einen vorhandenen Eintrag derselben Art ersetzen

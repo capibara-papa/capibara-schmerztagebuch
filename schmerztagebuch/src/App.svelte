@@ -72,6 +72,12 @@
 
 {#if sitzung.stand === 'laden'}
   <p class="leise laden">Einen Moment …</p>
+{:else if sitzung.stand === 'lesefehler'}
+  <!-- Handy-App: Datendatei auf dem Gerät nicht lesbar – nichts überschreiben, erneut versuchen lassen -->
+  <div class="karte" role="alert" style="margin:40px 18px;max-width:420px">
+    <p>Das Tagebuch auf diesem Handy lässt sich gerade nicht lesen. Deine Daten werden nicht überschrieben.</p>
+    <button class="haupt" onclick={() => { sitzung.stand = 'laden'; pruefeSitzung(); }}>Erneut versuchen</button>
+  </div>
 {:else if sitzung.stand !== 'angemeldet'}
   <!-- Ohne gültige Anmeldung nur die Anmeldung (bzw. beim ersten Start: Konto anlegen); Handy-App: PIN-Feld -->
   {#if ALLEIN}<PinSperre />{:else}<Anmeldung />{/if}

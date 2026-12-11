@@ -13,7 +13,7 @@ export interface Hochgeladen { sha: string; typ: string; groesse: number }
 export async function fotoHochladen(datei: Blob): Promise<Hochgeladen> {
   if (ALLEIN) {
     if (!/^image\/(jpeg|png|webp)$/.test(datei.type)) throw new Error('Bitte ein Foto (JPEG, PNG oder WebP) wählen.');
-    if (datei.size > 25 * 1024 * 1024) throw new Error('Das Foto ist zu groß (höchstens 25 MB).');
+    if (datei.size > 15 * 1024 * 1024) throw new Error('Das Foto ist zu groß (höchstens 15 MB).');
     const sha = await sha256Hex(await datei.arrayBuffer());
     await fotoSchreiben(sha, await blobZuBase64(datei), datei);
     return { sha, typ: datei.type, groesse: datei.size };

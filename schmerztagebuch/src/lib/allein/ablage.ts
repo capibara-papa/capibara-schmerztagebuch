@@ -4,8 +4,8 @@
 //   daten.json        alle Einträge (wie auf dem Heimserver: nur anhängen, nie überschreiben)
 //   sicherheit.json   PIN-Sperre an/aus + Prüfwert der PIN (nie die PIN selbst)
 //   fotos/<sha256>    Fotos, benannt nach ihrem Prüfwert (gleiches Foto = gleiche Datei)
-// Geschrieben wird immer erst in eine „.neu“-Datei und dann umbenannt – so bleibt bei einem Absturz
-// mitten im Schreiben die alte, vollständige Datei erhalten.
+// Geschrieben wird immer erst in eine „.neu“-Datei und dann umbenannt; die Vorgängerfassung bleibt als
+// „.alt“ liegen – so bleibt bei einem Absturz mitten im Schreiben immer eine vollständige Fassung erhalten.
 // Im Browser-Testbau speichert dasselbe Modul im Browser-Speicher (IndexedDB) – nur für Tests.
 import { Capacitor } from '@capacitor/core';
 import { Filesystem, Directory, Encoding } from '@capacitor/filesystem';
@@ -17,23 +17,63 @@ async function ordnerSicher(pfad: string): Promise<void> {
   try { await Filesystem.mkdir({ path: pfad, directory: D, recursive: true }); } catch { /* gibt es schon */ }
 }
 
-/** JSON-Datei lesen; fehlt sie, kommt `ersatz` zurück */
-export async function jsonLesen<T>(name: string, ersatz: T): Promise<T> {
-  try {
-    const r = await Filesystem.readFile({ path: `${ORDNER}/${name}`, directory: D, encoding: Encoding.UTF8 });
-    return JSON.parse(typeof r.data === 'string' ? r.data : await (r.data as Blob).text()) as T;
-  } catch {
-    return ersatz;
-  }
+async function vorhanden(pfad: string): Promise<boolean> {
+  try { await Filesystem.stat({ path: pfad, directory: D }); return true; } catch { return false; }
 }
 
-/** JSON-Datei sicher schreiben (erst .neu, dann umbenennen) */
+/** Eine Datei lesen: 'fehlt' (gibt es nicht), 'kaputt' (da, aber nicht lesbar/kein JSON) oder der Inhalt */
+async function versuchLesen(pfad: string): Promise<'fehlt' | 'kaputt' | { wert: unknown }> {
+  let text: string;
+  try {
+    const r = await Filesystem.readFile({ path: pfad, directory: D, encoding: Encoding.UTF8 });
+    text = typeof r.data === 'string' ? r.data : await (r.data as Blob).text();
+  } catch {
+    return (await vorhanden(pfad)) ? 'kaputt' : 'fehlt';
+  }
+  try { return { wert: JSON.parse(text) }; } catch { return 'kaputt'; }
+}
+
+/** Umbenennen nur, wenn das Ziel frei ist (Capacitor überschreibt nicht überall zuverlässig) */
+async function umbenennen(von: string, nach: string): Promise<void> {
+  if (await vorhanden(nach)) throw new Error(`${nach} ist noch belegt – Umbenennen abgebrochen.`);
+  await Filesystem.rename({ from: von, to: nach, directory: D, toDirectory: D });
+}
+
+/**
+ * JSON-Datei lesen. Reihenfolge: Datei, „.neu“, „.alt“ – die erste gültige gewinnt.
+ * Gibt es keine der drei, kommt `ersatz` zurück. Sind welche da, aber alle kaputt, gibt es einen Fehler
+ * (nie still `ersatz` – sonst würde der nächste Schreibvorgang das Tagebuch leeren).
+ */
+export async function jsonLesen<T>(name: string, ersatz: T): Promise<T> {
+  const ziel = `${ORDNER}/${name}`;
+  let irgendwasDa = false;
+  for (const pfad of [ziel, `${ziel}.neu`, `${ziel}.alt`]) {
+    const r = await versuchLesen(pfad);
+    if (r === 'fehlt') continue;
+    if (r === 'kaputt') { irgendwasDa = true; continue; }
+    return r.wert as T;
+  }
+  if (irgendwasDa) throw new Error(`${name} ist beschädigt und keine Ersatzkopie lesbar.`);
+  return ersatz;
+}
+
+/**
+ * JSON-Datei sicher schreiben. Zu jedem Zeitpunkt liegt mindestens eine vollständige Fassung vor:
+ *   (a) Wiederherstellung: fehlt die Datei, aber „.neu“ ist gültig → „.neu“ wird zur Datei
+ *   (b) „.neu“ vollständig schreiben
+ *   (c) bisherige Datei → „.alt“ (altes „.alt“ vorher löschen)
+ *   (d) „.neu“ → Datei
+ */
 export async function jsonSchreiben(name: string, wert: unknown): Promise<void> {
   await ordnerSicher(ORDNER);
-  const ziel = `${ORDNER}/${name}`, neu = `${ziel}.neu`;
-  await Filesystem.writeFile({ path: neu, directory: D, data: JSON.stringify(wert), encoding: Encoding.UTF8 });
-  try { await Filesystem.deleteFile({ path: ziel, directory: D }); } catch { /* gab es noch nicht */ }
-  await Filesystem.rename({ from: neu, to: ziel, directory: D, toDirectory: D });
+  const ziel = `${ORDNER}/${name}`, neu = `${ziel}.neu`, alt = `${ziel}.alt`;
+  if (!(await vorhanden(ziel)) && typeof (await versuchLesen(neu)) === 'object') await umbenennen(neu, ziel);   // (a)
+  await Filesystem.writeFile({ path: neu, directory: D, data: JSON.stringify(wert), encoding: Encoding.UTF8 }); // (b)
+  if (await vorhanden(ziel)) {                                                                                  // (c)
+    if (await vorhanden(alt)) await Filesystem.deleteFile({ path: alt, directory: D });
+    await umbenennen(ziel, alt);
+  }
+  await umbenennen(neu, ziel);                                                                                  // (d)
 }
 
 // ---------- Fotos ----------

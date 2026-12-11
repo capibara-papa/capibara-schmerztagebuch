@@ -60,6 +60,8 @@ func (s *Server) datenSpeichern(w http.ResponseWriter, r *http.Request) {
 		Eintraege []Eintrag `json:"eintraege"`
 	}
 	if err := lies(r, &anfrage); err != nil || len(anfrage.Eintraege) == 0 || len(anfrage.Eintraege) > 500 {
+		// Achtung: Genau dieser Text wird vom Frontend erkannt (src/lib/daten/speicher.svelte.ts,
+		// Konstante ABGELEHNT), um zu große Pakete zu halbieren – nicht ändern, ohne dort anzupassen.
 		fehler(w, 400, "Ungültige Anfrage.")
 		return
 	}
@@ -154,9 +156,16 @@ func (s *Server) datenLesen(w http.ResponseWriter, r *http.Request) {
 	for zeilen.Next() {
 		var e Eintrag
 		var inhalt string
-		_ = zeilen.Scan(&e.ID, &e.Art, &e.Ereignis, &e.Eingabe, &e.Ersetzt, &inhalt, &e.BenutzerID, &e.Benutzer, &e.Empfangen)
+		if err := zeilen.Scan(&e.ID, &e.Art, &e.Ereignis, &e.Eingabe, &e.Ersetzt, &inhalt, &e.BenutzerID, &e.Benutzer, &e.Empfangen); err != nil {
+			fehler(w, 500, "Datenbank nicht lesbar.")
+			return
+		}
 		e.Inhalt = json.RawMessage(inhalt)
 		liste = append(liste, e)
+	}
+	if zeilen.Err() != nil {
+		fehler(w, 500, "Datenbank nicht lesbar.")
+		return
 	}
 	antworte(w, 200, liste)
 }
@@ -176,8 +185,15 @@ func (s *Server) protokollLesen(w http.ResponseWriter, r *http.Request) {
 	for zeilen.Next() {
 		var nr int
 		var wann, wer, geraet, aktion, ziel, details string
-		_ = zeilen.Scan(&nr, &wann, &wer, &geraet, &aktion, &ziel, &details)
+		if err := zeilen.Scan(&nr, &wann, &wer, &geraet, &aktion, &ziel, &details); err != nil {
+			fehler(w, 500, "Datenbank nicht lesbar.")
+			return
+		}
 		liste = append(liste, map[string]any{"nr": nr, "wann": wann, "wer": wer, "geraet": geraet, "aktion": aktion, "ziel": ziel, "details": details})
+	}
+	if zeilen.Err() != nil {
+		fehler(w, 500, "Datenbank nicht lesbar.")
+		return
 	}
 	antworte(w, 200, liste)
 }
@@ -196,12 +212,19 @@ func (s *Server) pruefung(w http.ResponseWriter, r *http.Request) {
 	anzahl, abweichend := 0, []string{}
 	for zeilen.Next() {
 		var id, art, person, benutzer, ereignis, eingabe, ersetzt, inhalt, summe string
-		_ = zeilen.Scan(&id, &art, &person, &benutzer, &ereignis, &eingabe, &ersetzt, &inhalt, &summe)
 		anzahl++
+		if err := zeilen.Scan(&id, &art, &person, &benutzer, &ereignis, &eingabe, &ersetzt, &inhalt, &summe); err != nil {
+			abweichend = append(abweichend, "Datenbank: Zeile nicht lesbar")
+			continue
+		}
 		if pruefsummeVon(id, art, person, benutzer, ereignis, eingabe, ersetzt, inhalt) != summe {
 			abweichend = append(abweichend, id)
 		}
 	}
+	if zeilen.Err() != nil {
+		abweichend = append(abweichend, "Datenbank")
+	}
+	zeilen.Close() // vor dem Nachrechnen der Fotos freigeben (nur eine Datenbankverbindung)
 	fotos, fotosAbweichend := s.fotosPruefen()
 	antworte(w, 200, map[string]any{"datei": integritaet, "eintraege": anzahl, "abweichend": abweichend,
 		"fotos": fotos, "fotos_abweichend": fotosAbweichend,
