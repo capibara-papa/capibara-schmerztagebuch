@@ -10,7 +10,11 @@
   import Eintragsliste from '../komponenten/Eintragsliste.svelte';
   import FotoGalerie from '../komponenten/FotoGalerie.svelte';
   import WerteKurve, { type WReihe } from '../komponenten/WerteKurve.svelte';
-  import { vitalwerte } from '../daten/speicher.svelte';
+  import Monatskalender from '../komponenten/Monatskalender.svelte';
+  import MusterKarte from '../komponenten/MusterKarte.svelte';
+  import { vitalwerte, ausloeser } from '../daten/speicher.svelte';
+  import { musterZeilen } from '../daten/muster';
+  import { monatsTage, monateZwischen } from '../daten/monat';
   import { befindlichkeiten, beschwerden, schmerzEintraege } from '../daten/beispiel';
   import { einstellungen, speichern } from '../einstellungen.svelte';
 
@@ -37,6 +41,15 @@
   const geistig = $derived(befindlichkeiten.map((b) => ({ id: b.id, zeit: b.ereignis, wert: b.geistig })));
   const koerperlich = $derived(befindlichkeiten.map((b) => ({ id: b.id, zeit: b.ereignis, wert: b.koerperlich })));
 
+  // ---------- Monatskalender (1–3 Monate je Zeitraum) und Muster (14.12.2026) ----------
+  const imFenster = (iso: string) => { const t = Date.parse(iso); return t >= vonMs && t <= bisMs; };
+  const monate = $derived(monateZwischen(vonMs, bisMs, 3).map((m) => ({
+    ...m, titel: new Date(m.jahr, m.monat0, 1).toLocaleDateString('de-DE', { month: 'long', year: 'numeric' }),
+    tage: monatsTage(schmerzEintraege, m.jahr, m.monat0),
+  })));
+  // Muster nur aus dem gewählten Zeitraum
+  const muster = $derived(musterZeilen(ausloeser.filter((a) => imFenster(a.ereignis)), schmerzEintraege.filter((e) => imFenster(e.ereignis))));
+
   // ---------- Diabetes & Blutdruck (22.11.2026): je ein eigenes Diagramm ----------
   const imZeitraum = $derived(vitalwerte.filter((v) => { const t = Date.parse(v.ereignis); return t >= vonMs && t <= bisMs; }));
   const reihe = (name: string, farbe: string, feld: 'zucker' | 'sys' | 'dia' | 'puls', gestrichelt = false): WReihe =>
@@ -59,7 +72,7 @@
 <div class="seite">
   <header><h1>Verlauf</h1></header>
 
-  <div class="leiste" role="group" aria-label="Zeitraum">
+  <div class="leiste zeitraum" role="group" aria-label="Zeitraum">
     {#each FILTER as f}
       <button class="chip" class:aktiv={filter === f.id} aria-pressed={filter === f.id} onclick={() => (filter = f.id)}>{f.text}</button>
     {/each}
@@ -73,8 +86,8 @@
 
   <h2>Befinden</h2>
   <div class="raster">
-    <Diagramm titel="Geistiges Befinden" art="befinden" punkte={geistig} {vonMs} {bisMs} />
-    <Diagramm titel="Körperliches Befinden" art="befinden" punkte={koerperlich} {vonMs} {bisMs} />
+    <Diagramm titel="Geistiges Befinden" art="befinden" punkte={geistig} {vonMs} {bisMs} lebendig />
+    <Diagramm titel="Körperliches Befinden" art="befinden" punkte={koerperlich} {vonMs} {bisMs} lebendig />
   </div>
 
   <h2>Schmerzen je Beschwerde</h2>
@@ -82,7 +95,7 @@
     {#each aktiveBeschwerden as b}
       <Diagramm titel={b.stelle && b.stelle !== b.bezeichnung ? `${b.bezeichnung} · ${b.stelle}` : b.bezeichnung} art="schmerz"
                 punkte={schmerzEintraege.filter((e) => e.beschwerde === b.id).map((e) => ({ id: e.id, zeit: e.ereignis, wert: e.staerke }))}
-                {vonMs} {bisMs} />
+                {vonMs} {bisMs} lebendig />
     {:else}
       <p class="leise">{beschwerden.length ? `In den letzten ${RUHE_TAGE} Tagen kein Schmerz eingetragen.` : 'Noch keine Beschwerden eingetragen.'}</p>
     {/each}
@@ -93,6 +106,15 @@
       {ruhendeZeigen ? `Ruhende ausblenden` : `${ruhendeZahl} ruhende Beschwerde${ruhendeZahl === 1 ? '' : 'n'} zeigen (über ${RUHE_TAGE} Tage ohne Wert)`}
     </button>
   {/if}
+  {#if schmerzEintraege.length}
+    <h2>Monatsübersicht</h2>
+    <div class="monate">
+      {#each monate as m (m.jahr * 12 + m.monat0)}
+        <Monatskalender tage={m.tage} titel={m.titel} jahr={m.jahr} monat0={m.monat0} />
+      {/each}
+    </div>
+  {/if}
+  <MusterKarte zeilen={muster} />
   {#if hatWerte}
     <h2>Diabetes & Blutdruck</h2>
     <div class="raster">
@@ -110,6 +132,13 @@
 
 <style>
   .leiste { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+  /* Zeitraum-Knöpfe in EINER Zeile, am Handy seitlich wischbar; passen sie, stehen sie mittig (Rand-Trick statt center) */
+  .zeitraum { flex-wrap: nowrap; overflow-x: auto; justify-content: flex-start; scrollbar-width: none; padding-bottom: 2px; }
+  .zeitraum .chip { flex: none; white-space: nowrap; }
+  .zeitraum .chip:first-child { margin-left: auto; }
+  .zeitraum .chip:last-child { margin-right: auto; }
+  /* Raster mit gleich breiten Spalten, Monate oben bündig */
+  .monate { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); align-items: start; gap: 16px; }
   .ruhend-knopf { justify-self: center; margin: 4px auto 0; display: block; }
   .chip {
     min-height: 44px; padding: 0 14px; border-radius: 999px; cursor: pointer; font-size: 0.9rem; color: var(--text);

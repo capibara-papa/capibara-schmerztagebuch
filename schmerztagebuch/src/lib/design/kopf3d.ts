@@ -1,6 +1,6 @@
 // kopf3d.ts – Drehbares 3D-Modell von Kopf und Gehirn (für Kopfschmerzen).
 //
-// Alles wird hier selbst berechnet (keine fremde 3D-Bibliothek, nichts aus dem Internet):
+// Grobmodell, Treffer und Namen werden hier selbst berechnet (nichts aus dem Internet). Das schöne Bild malt kopf3d-szene.ts mit three.js; dies hier bleibt Rückfall und Treffer-Grundlage:
 //   • Das Gehirn besteht aus drei Körpern (Großhirn, Kleinhirn, Hirnstamm), jeder ein verformtes
 //     Kugelnetz aus kleinen Vierecken. Windungen und die Längsfurche sind eingerechnet.
 //   • Der Kopf ist als durchscheinende Hülle mit Nase angedeutet – nur zur Orientierung.
@@ -22,8 +22,9 @@ export interface Flaeche {
 
 /** Farben der Hirnbereiche (auch für die Legende) */
 export const REGIONEN: Record<string, string> = {
-  Stirnlappen: '#E8B49C', Scheitellappen: '#B7D2A2', 'Schläfenlappen': '#A6C6E5',
-  Hinterhauptlappen: '#E6CF88', Kleinhirn: '#C8B1DB', Hirnstamm: '#CFCDBF',
+  // Pastelltöne (14.12.2026); in der Legende mit dunklem Rand, damit sie auf jedem Hintergrund sichtbar sind
+  Stirnlappen: '#E9C4B4', Scheitellappen: '#C8D8B5', 'Schläfenlappen': '#A9C7E6',
+  Hinterhauptlappen: '#E7D8A9', Kleinhirn: '#DAC2DF', Hirnstamm: '#D8CFC3',
 };
 
 const minus = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
@@ -62,40 +63,81 @@ function netz(nu: number, nv: number, mittelpunkt: V3, form: (d: V3, t: number, 
 
 const seiteVon = (x: number) => (x > 0.07 ? 'links' : x < -0.07 ? 'rechts' : 'Mitte');
 
-/** Das ganze Modell (wird einmal berechnet) */
-function bauen(): { hirn: Flaeche[]; kopf: Flaeche[] } {
+/** Bauplan eines Körpers: Netzfeinheit, Mittelpunkt, Formfunktion und Bereichs-Zuordnung */
+export interface Koerper {
+  nu: number; nv: number;                              // Anzahl Ringe (oben→unten) und Spalten (rundherum)
+  mittelpunkt: V3;                                     // Mitte des Körpers (für „nach außen“)
+  form: (d: V3, t: number, f: number) => V3;           // Richtung → Punkt auf der Oberfläche
+  bereich: (d: V3) => { region: string; seite: string }; // Richtung → Hirnbereich und Seite
+}
+
+// Richtung der Nase (für die Kopfhülle)
+const nase = einheit([0, -0.22, 0.98]);
+
+/**
+ * Die Formen aller Körper – gebündelt und exportiert, damit ein späteres feineres Netz
+ * (z. B. für eine echte 3D-Ansicht) genau dieselben Formen benutzt. Inhalt unverändert.
+ */
+export const KOERPER: { gross: Koerper; klein: Koerper; stamm: Koerper; kopf: Koerper } = {
   // Großhirn: Längsfurche oben in der Mitte, Windungen, unten abgeflacht, vorn etwas schmaler
-  const gross = netz(40, 60, [0, 0.12, 0], (d, t, f) => {
-    let r = 1;
-    if (d[1] > -0.3) r *= 1 - 0.17 * Math.exp(-((d[0] / 0.075) ** 2));                     // Längsfurche
-    r *= 1 + 0.032 * Math.sin(11 * t + 2.5 * Math.sin(6 * f)) * Math.cos(9 * f + 2 * Math.sin(7 * t)); // Windungen
-    if (d[1] < 0.1 && Math.abs(d[0]) > 0.5 && d[2] > -0.3 && d[2] < 0.6) r *= 1.05;         // Schläfenlappen wölbt sich vor
-    const schmal = 1 - 0.14 * Math.max(0, d[2]);
-    return [0.7 * d[0] * r * schmal, 0.12 + 0.6 * d[1] * r * (d[1] < 0 ? 0.74 : 1), 0.86 * d[2] * r];
-  }, (d) => ({
-    region: d[1] < 0.05 && Math.abs(d[0]) > 0.45 && d[2] > -0.5 && d[2] < 0.55 ? 'Schläfenlappen'
-      : d[2] > 0.2 ? 'Stirnlappen' : d[2] < -0.6 ? 'Hinterhauptlappen' : 'Scheitellappen',
-    seite: seiteVon(d[0]),
-  }));
+  gross: {
+    nu: 40, nv: 60, mittelpunkt: [0, 0.12, 0],
+    form: (d, t, f) => {
+      let r = 1;
+      if (d[1] > -0.3) r *= 1 - 0.17 * Math.exp(-((d[0] / 0.075) ** 2));                     // Längsfurche
+      r *= 1 + 0.032 * Math.sin(11 * t + 2.5 * Math.sin(6 * f)) * Math.cos(9 * f + 2 * Math.sin(7 * t)); // Windungen
+      if (d[1] < 0.1 && Math.abs(d[0]) > 0.5 && d[2] > -0.3 && d[2] < 0.6) r *= 1.05;         // Schläfenlappen wölbt sich vor
+      const schmal = 1 - 0.14 * Math.max(0, d[2]);
+      return [0.7 * d[0] * r * schmal, 0.12 + 0.6 * d[1] * r * (d[1] < 0 ? 0.74 : 1), 0.86 * d[2] * r];
+    },
+    bereich: (d) => ({
+      region: d[1] < 0.05 && Math.abs(d[0]) > 0.45 && d[2] > -0.5 && d[2] < 0.55 ? 'Schläfenlappen'
+        : d[2] > 0.2 ? 'Stirnlappen' : d[2] < -0.6 ? 'Hinterhauptlappen' : 'Scheitellappen',
+      seite: seiteVon(d[0]),
+    }),
+  },
   // Kleinhirn: hinten unten, mit feinen Querrillen
-  const klein = netz(18, 30, [0, -0.38, -0.5], (d, t) => {
-    const r = 1 + 0.035 * Math.sin(24 * t);
-    return [0.47 * d[0] * r, -0.38 + 0.24 * d[1] * r, -0.5 + 0.31 * d[2] * r];
-  }, (d) => ({ region: 'Kleinhirn', seite: seiteVon(d[0]) }));
+  klein: {
+    nu: 18, nv: 30, mittelpunkt: [0, -0.38, -0.5],
+    form: (d, t) => {
+      const r = 1 + 0.035 * Math.sin(24 * t);
+      return [0.47 * d[0] * r, -0.38 + 0.24 * d[1] * r, -0.5 + 0.31 * d[2] * r];
+    },
+    bereich: (d) => ({ region: 'Kleinhirn', seite: seiteVon(d[0]) }),
+  },
   // Hirnstamm: schmaler Zapfen nach unten
-  const stamm = netz(12, 14, [0, -0.62, -0.2], (d) => [0.11 * d[0], -0.62 + 0.36 * d[1], -0.2 + 0.12 * d[2]],
-    () => ({ region: 'Hirnstamm', seite: 'Mitte' }));
+  stamm: {
+    nu: 12, nv: 14, mittelpunkt: [0, -0.62, -0.2],
+    form: (d) => [0.11 * d[0], -0.62 + 0.36 * d[1], -0.2 + 0.12 * d[2]],
+    bereich: () => ({ region: 'Hirnstamm', seite: 'Mitte' }),
+  },
   // Kopfhülle mit Nase und schmalerem Kinn (nur Orientierung, nicht antippbar)
-  const nase = einheit([0, -0.22, 0.98]);
-  const kopf = netz(14, 20, [0, -0.1, 0.04], (d) => {
-    let r = 1 + 0.2 * Math.exp(-(1 - punkt(d, nase)) / 0.012);
-    const kinn = d[1] < -0.3 ? 1 - 0.38 * ((-d[1] - 0.3) / 0.7) : 1;
-    r *= 1;
-    return [0.84 * d[0] * r * kinn, -0.1 + 1.08 * d[1] * r, 0.04 + 1.0 * d[2] * r * (d[1] < -0.3 ? 0.9 + 0.1 * kinn : 1)];
-  }, () => ({ region: '', seite: '' }));
-  return { hirn: [...gross, ...klein, ...stamm], kopf };
+  kopf: {
+    nu: 14, nv: 20, mittelpunkt: [0, -0.1, 0.04],
+    form: (d) => {
+      let r = 1 + 0.2 * Math.exp(-(1 - punkt(d, nase)) / 0.012);
+      const kinn = d[1] < -0.3 ? 1 - 0.38 * ((-d[1] - 0.3) / 0.7) : 1;
+      r *= 1;
+      return [0.84 * d[0] * r * kinn, -0.1 + 1.08 * d[1] * r, 0.04 + 1.0 * d[2] * r * (d[1] < -0.3 ? 0.9 + 0.1 * kinn : 1)];
+    },
+    bereich: () => ({ region: '', seite: '' }),
+  },
+};
+
+// Einen Körper aus seinem Bauplan als grobes Netz berechnen
+const grob = (k: Koerper) => netz(k.nu, k.nv, k.mittelpunkt, k.form, k.bereich);
+
+/** Das ganze Modell neu berechnen (Hirn = Großhirn + Kleinhirn + Hirnstamm, dazu die Kopfhülle) */
+function bauen(): { hirn: Flaeche[]; kopf: Flaeche[] } {
+  return { hirn: [...grob(KOERPER.gross), ...grob(KOERPER.klein), ...grob(KOERPER.stamm)], kopf: grob(KOERPER.kopf) };
 }
 let modell: ReturnType<typeof bauen> | null = null;
+
+/** Das grobe Modell (wie bisher) – wird nur beim ersten Aufruf berechnet und dann zwischengespeichert */
+export function grobModell(): { hirn: Flaeche[]; kopf: Flaeche[] } {
+  modell ??= bauen();
+  return modell;
+}
 
 /** Punkt drehen: erst um die Hochachse (drehung), dann nach vorn/hinten kippen (neigung) */
 export function drehen(v: V3, drehung: number, neigung: number): V3 {
@@ -114,7 +156,7 @@ const LICHT = einheit([0.35, 0.55, 0.76]);
  * Hirnflächen von hinten nach vorn (so überdecken die vorderen die hinteren).
  */
 export function szene(drehung: number, neigung: number, groesse: number): Bildflaeche[] {
-  modell ??= bauen();
+  const modell = grobModell(); // einmal berechnet, danach aus dem Zwischenspeicher
   const m = groesse / 2, s = groesse * 0.4;
   const bild = (v: V3): [number, number] => [m + v[0] * s, m * 1.04 - v[1] * s];
   const aus: Bildflaeche[] = [];

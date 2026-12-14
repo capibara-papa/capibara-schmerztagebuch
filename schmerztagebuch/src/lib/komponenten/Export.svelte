@@ -10,7 +10,9 @@
   import { alleEintraege, aktuelleFassungen, beschwerden, arztfragen, aktuellerNeubeginn, type Roh } from '../daten/speicher.svelte';
   import { trends, haeufigkeiten, komma } from '../daten/kurzfassung';
   import { anamnese } from '../anamnese.svelte';
-  import { datumText, lokalDatum } from '../daten/zeit';
+  import { lokalDatum } from '../daten/zeit';
+  import { zeitraeume, zeitraumVon, zeitraumText as zeitraumKlartext } from '../daten/zeitraum';
+  import { berichtAuswertung } from '../bericht-auswertung';
   import { sitzung } from '../api.svelte';
   import { WARNZEICHEN } from './Begleitung.svelte';
   import { pdfBauen as pdfAusDaten, kennzahlen, type BerichtDaten } from '../bericht-pdf';
@@ -24,7 +26,7 @@
   import { vitalwerte } from '../daten/speicher.svelte';
   import Stellrad from './Stellrad.svelte';
 
-  const ZEITRAEUME = [['30', '30 Tage'], ['90', '3 Monate'], ['180', '6 Monate'], ['365', '1 Jahr'], ['alle', 'Alles']] as const;
+  const ZEITRAEUME = $derived(zeitraeume(arztfragen)); // aus zeitraum.ts; „Seit Arzttermin“ nur nach besprochener Frage
   let zeitraum: string = $state('90');
   let berichtOffen = $state(false);
 
@@ -81,7 +83,7 @@
     ['fotos', 'Fotos'], ['einzeln', 'Alle Einträge'],
   ];
 
-  const vonMs = $derived(zeitraum === 'alle' ? 0 : Date.now() - Number(zeitraum) * 86_400_000);
+  const vonMs = $derived(zeitraumVon(zeitraum, arztfragen));
   const zeitVon = (e: Roh) => e.ereignis ?? e.eingabe;
   const imZeitraum = (e: Roh) => Date.parse(zeitVon(e)) >= vonMs;
 
@@ -189,10 +191,8 @@
   }
 
   // ---------- PDF: gleicher Inhalt wie der Bericht, als Datei ----------
-  /** Zeitraum als Klartext, wie im Kopf des Berichts */
-  const zeitraumText = () => (zeitraum === 'alle'
-    ? 'alle Einträge'
-    : `${datumText(new Date(vonMs).toISOString())} bis ${datumText(new Date().toISOString())}`);
+  /** Zeitraum als Klartext, wie im Kopf des Berichts (zeitraum.ts) */
+  const zeitraumText = () => zeitraumKlartext(zeitraum, vonMs);
 
   /** Dateiname mit Datum, damit mehrere Reports nicht durcheinandergehen */
   const dateiname = () => `schmerztagebuch_report_${lokalDatum()}.pdf`;
@@ -304,7 +304,7 @@
     name, anamnese, zeitraumText: zeitraumText(), zeigen: auswahl.zeigen, tageMitEintrag, befinden, befSchnitt,
     trendZeilen, medZahlen, auslZahlen, offeneFragen,
     vital: vitalImReport.length ? { tage: auswahl.vital.tage, teile: vitalTeile(true) } : null,
-    proBeschwerde, kurvenSchmerz, kurvenBefinden, kurveVon, begleitZahlen, fotos: fotosGewaehlt,
+    proBeschwerde, kurvenSchmerz, kurvenBefinden, kurveVon, begleitZahlen, fotos: fotosGewaehlt, auswertung: berichtAuswertung(schmerzen, aktuell, vonMs, Date.now()),
   });
   const pdfBauen = () => pdfAusDaten(daten);
 </script>
@@ -361,7 +361,7 @@
       <button class="haupt" onclick={pdfSpeichern} title="Bericht als PDF-Datei speichern">📄 PDF<br />sichern</button>
       {#if kannTeilen}
         <!-- Öffnet die Geräte-Auswahl: WhatsApp, Signal, Mail, … -->
-        <button class="haupt" onclick={pdfTeilen} title="PDF an WhatsApp, Signal, Mail … weitergeben">📤 PDF<br />senden</button>
+        <button class="zweit" onclick={pdfTeilen} title="PDF an WhatsApp, Signal, Mail … weitergeben">📤 PDF<br />senden</button>
       {/if}
       <button class="zweit" onclick={perMail} title="Mail mit dem Bericht vorbereiten">✉ Per<br />Mail</button>
       <button class="zweit" onclick={drucken} title="Bericht ausdrucken">🖨 Drucken</button>
@@ -488,13 +488,12 @@
     .bericht-seite { left: 104px; padding-bottom: 0; }
   }
   .steuerung > button.zurueck { font-weight: 600; border-width: 1.5px; border-color: #1f3d5c; }
-  /* Knopfleiste als kompaktes Raster (3 Spalten) – so passt sie auch aufs Handy,
-     ohne dass die Seite seitlich verrutscht. */
+  /* Knopfleiste als Raster (Handy 3 Spalten, verrutscht nicht seitlich); 14.12.2026 (U6): so breit wie das Blatt (800 px), Kartenfarbe, 16 px Abstand nach unten; Knöpfe füllen die Zeile */
   .steuerung {
     position: sticky; top: 0; z-index: 2;
-    display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
-    max-width: 520px; margin: 0 auto;
-    padding: 8px; background: #f2f2f2; border-bottom: 1px solid #dcdcdc;
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 6px;
+    max-width: 800px; margin: 0 auto 16px; border-radius: 0 0 14px 14px; color: var(--text, #111);
+    padding: 8px; background: var(--karte, #f2f2f2); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
   }
   .steuerung > button {
     min-height: 46px; padding: 5px 3px;

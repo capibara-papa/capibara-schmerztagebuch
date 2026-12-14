@@ -12,6 +12,7 @@
 <script lang="ts">
   import { fade } from 'svelte/transition';
   import HilfeKnopf from '../komponenten/HilfeKnopf.svelte';
+  import LeerBild from '../komponenten/LeerBild.svelte';
   import MedScanner, { type ScanErgebnis } from '../komponenten/MedScanner.svelte';
   import { dokumente, neu, alsIrrtuemlichMarkieren, type Dokument } from '../daten/speicher.svelte';
   import { fotoHochladen, fotoUrl } from '../daten/fotos';
@@ -242,6 +243,8 @@
       {/each}
     </ul>
   {:else if !formular}
+    <!-- 14.12.2026 (U7): kleine Zeichnung über dem Hinweis, mittig -->
+    <LeerBild titel="Leerer Ordner" />
     <p class="leise leer">Noch keine Befunde. Tippe oben auf „Dokument scannen“.</p>
   {/if}
 </div>

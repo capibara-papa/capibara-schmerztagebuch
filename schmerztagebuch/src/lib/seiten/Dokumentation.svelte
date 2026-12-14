@@ -29,6 +29,7 @@
   import Kopf3D from '../komponenten/Kopf3D.svelte';
   import { datumZeitKurz as datum, type ZeitWert } from '../daten/zeit';
   import BekannteWahl from '../komponenten/BekannteWahl.svelte';
+  import DokuWege from '../komponenten/DokuWege.svelte';
   import { dokuStart } from '../entwurf.svelte';
   import Start from './Start.svelte';
   import HilfeKnopf from '../komponenten/HilfeKnopf.svelte';
@@ -314,15 +315,10 @@
       <p class="leise">{datumHeute}</p>
     </header>
     {#if meldung}<p class="meldung" role="status">{meldung}</p>{/if}
-    <div class="wege" in:fade={{ duration: 200 }}>
-      <button class="weg" disabled={!beschwerden.length} onclick={() => { weg = 'verlauf'; meldung = ''; window.scrollTo({ top: 0 }); }}>
-        <span class="symbol" aria-hidden="true">📈</span><b>Alter Schmerz</b>
-        <small>{beschwerden.length ? `bekannt – Verlauf weiterführen (${sichtbareBekannte.length}${ruhendeBekannte.length ? ` + ${ruhendeBekannte.length} ruhend` : ''})` : 'noch keiner eingetragen'}</small>
-      </button>
-      <button class="weg neu" onclick={() => { weg = 'neu'; meldung = ''; window.scrollTo({ top: 0 }); }}>
-        <span class="symbol" aria-hidden="true">＋</span><b>Neuer Schmerz</b><small>Stelle an der Figur wählen</small>
-      </button>
-    </div>
+    <DokuWege gesperrt={!beschwerden.length}
+              bekanntText={beschwerden.length ? `bekannt – Verlauf weiterführen (${sichtbareBekannte.length}${ruhendeBekannte.length ? ` + ${ruhendeBekannte.length} ruhend` : ''})` : 'noch keiner eingetragen'}
+              alter={() => { weg = 'verlauf'; meldung = ''; window.scrollTo({ top: 0 }); }}
+              neu={() => { weg = 'neu'; meldung = ''; window.scrollTo({ top: 0 }); }} />
     <button class="kopfknopf" onclick={() => { dokuStart.modus = 'kopf'; sprungUebernehmen(); }}>🧠 Kopfschmerzen<small>direkt zu Kopf und Gehirn</small></button>
     <button class="ohne-schmerz" onclick={() => { weg = 'rest'; meldung = ''; window.scrollTo({ top: 0 }); }}>Heute kein Schmerz – weiter →</button>
 
@@ -352,7 +348,7 @@
           {/if}
         </div>
         {#if meldung}<p class="meldung" role="status">{meldung}</p>{/if}
-        <button class="haupt breit" onclick={neueWeiter}>
+        <button class="haupt breit" class:leer={!auswahl.length} onclick={neueWeiter}>
           Weiter{auswahl.length ? ` (${auswahl.length} ${auswahl.length === 1 ? 'Stelle' : 'Stellen'})` : ''} →
         </button>
         <button class="zweit breit" onclick={() => { weg = 'start'; auswahl = []; meldung = ''; }}>← Zurück</button>
@@ -531,15 +527,6 @@
   .doku-kopf h1 { margin: 0; padding: 0 66px; }
   .doku-kopf p { margin: 0; }
   .doku-kopf .hilfe-ecke-platz { position: absolute; top: 0; right: 0; }
-  .wege { display: grid; gap: 12px; width: 100%; max-width: 640px; margin: 0 auto; }
-  @media (min-width: 600px) { .wege { grid-template-columns: 1fr 1fr; } }
-  .weg { display: grid; gap: 4px; justify-items: center; padding: 22px 14px; border-radius: 18px; cursor: pointer; font: inherit; color: var(--text);
-    background: var(--karte); border: 2px solid color-mix(in srgb, var(--akzent) 70%, transparent); box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06); }
-  .weg.neu { border-color: color-mix(in srgb, var(--blau) 55%, transparent); }
-  .weg:disabled { opacity: 0.5; cursor: default; }
-  .weg .symbol { font-size: 1.8rem; line-height: 1; }
-  .weg b { font-size: 1.2rem; }
-  .weg small { color: var(--leise); }
   .kopfknopf { display: grid; gap: 2px; justify-items: center; min-height: 52px; width: min(100%, 300px); margin: 0 auto; padding: 8px 16px; border-radius: 16px;
     cursor: pointer; font: inherit; font-weight: 600; color: var(--text);
     background: color-mix(in srgb, #9b7fd1 22%, var(--karte)); border: 1.5px solid color-mix(in srgb, #9b7fd1 55%, transparent); }
@@ -573,7 +560,9 @@
   /* minmax(0, 1fr): Spalten dürfen schmaler werden als ihr breitester Inhalt – sonst wird die Seite am Handy zu breit */
   .raster { display: grid; gap: 14px; grid-template-columns: minmax(0, 1fr); }
   /* Ab Tabletbreite: Figur links, Eingaben rechts */
-  @media (min-width: 900px) { .raster { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; } }
+  @media (min-width: 900px) { .raster { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: start; } .raster .rechts { position: sticky; top: 24px; } }
+  /* „Weiter“ abgeblasst, solange keine Stelle gewählt ist (Klick zeigt weiter den Hinweis) */
+  .haupt.leer { opacity: 0.45; background: transparent; color: var(--text); border: 1.5px solid color-mix(in srgb, var(--leise) 45%, transparent); }
   .rechts, .schritt { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); min-width: 0; }
   .unten { flex-wrap: wrap; }
   .chips { list-style: none; padding: 0; margin: 8px 0 0; display: flex; justify-content: center; flex-wrap: wrap; gap: 6px; }

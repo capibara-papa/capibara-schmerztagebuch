@@ -17,12 +17,15 @@
   import { einstellungen, farbenAnwenden } from './lib/einstellungen.svelte';
   import Anmeldung from './lib/seiten/Anmeldung.svelte';
   import { sitzung, pruefeSitzung, abmeldeUhrStarten } from './lib/api.svelte';
-  import { laden, leeren, speicherStand } from './lib/daten/speicher.svelte';
+  import { laden, leeren, speicherStand, befindlichkeiten } from './lib/daten/speicher.svelte';
   import { berichtZustand, berichtSchliessen } from './lib/reportauswahl.svelte';
   import { zuruecktasteEinrichten, hintergrundSperreEinrichten } from './lib/zuruecktaste';
   import { ALLEIN } from './lib/basis';
   import PinSperre from './lib/seiten/PinSperre.svelte';
+  import NichtUebertragbar from './lib/komponenten/NichtUebertragbar.svelte';
   import { abmelden } from './lib/api.svelte';
+  import { erinnerungPlanen } from './lib/allein/erinnerung';
+  import { heuteSchonEingetragen } from './lib/allein/erinnerung-termine';
 
   // Beim Start: Ist man noch angemeldet? Danach die automatische Abmeldung überwachen.
   pruefeSitzung();
@@ -35,6 +38,32 @@
   });
 
   let bereich: Bereich = $state('start');
+
+  // Handy-App (Paket F5): Erinnerung neu planen, sobald sich „heute schon eingetragen“, Uhrzeit oder An/Aus ändern.
+  // Der Schlüssel enthält das Tagesdatum (Wechsel nach Mitternacht); $derived meldet nur echte Wertwechsel,
+  // daher wird NICHT bei jeder Datenänderung neu geplant.
+  // Tagesdatum als eigener Zustand: wird beim Zurückholen der App und alle 10 Minuten aufgefrischt,
+  // damit der Schlüssel auch nach Mitternacht wechselt (nur in der Handy-App)
+  let heute = $state(new Date().toDateString());
+  $effect(() => {
+    if (!ALLEIN) return;
+    const auffrischen = () => { heute = new Date().toDateString(); };
+    const beiSichtbar = () => { if (document.visibilityState === 'visible') auffrischen(); };
+    document.addEventListener('visibilitychange', beiSichtbar);
+    const uhr = setInterval(auffrischen, 10 * 60_000);
+    // Aufräumen beim Verlassen
+    return () => { document.removeEventListener('visibilitychange', beiSichtbar); clearInterval(uhr); };
+  });
+  const erinnerungSchluessel = $derived.by(() => {
+    if (!ALLEIN || !speicherStand.geladen || !einstellungen.erinnerung.aktiv) return '';
+    const jetzt = new Date();
+    return [heute, einstellungen.erinnerung.uhrzeit, heuteSchonEingetragen(befindlichkeiten, jetzt)].join('|');
+  });
+  $effect(() => {
+    if (!erinnerungSchluessel) return;
+    const [, uhrzeit, heute] = erinnerungSchluessel.split('|');
+    void erinnerungPlanen(true, uhrzeit, heute === 'true');
+  });
 
   // Farben anwenden, sobald sich Design oder Modus ändern
   $effect(() => {
@@ -97,6 +126,7 @@
           {speicherStand.offen} {speicherStand.offen === 1 ? 'Eintrag wartet' : 'Einträge warten'} auf die Übertragung zum Heimserver{speicherStand.offline ? ' (gerade keine Verbindung)' : ''}.
         </p>
       {/if}
+      <NichtUebertragbar /><!-- dauerhaft abgelehnte Einträge (14.12.2026) -->
       {#key `${bereich}-${neuAufbau}`}
         <div in:fade={{ duration: 200 }}>
           {#if bereich === 'start'}

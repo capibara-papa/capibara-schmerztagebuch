@@ -109,6 +109,20 @@ Ohne die Datei funktioniert alles andere ganz normal.
 
 <img src="github_bilder/capi_guter_tag.png" align="right" width="140" alt="Capibara mit Schild „Guter Tag!“ und Sonne">
 
+**14.12.2026 – Das Gehirn bekommt ein Upgrade! 🧠**
+Das drehbare 3D-Modell für Kopfschmerzen ist jetzt glatt und plastisch statt klötzchenhaft: mit Hirnwindungen, weichem Licht,
+einem Kleinhirn mit feinen Rillen und einer zarten, durchscheinenden Kopfhülle statt Drahtgitter. Gebaut mit three.js – aber
+nur geladen, wenn das Modell wirklich erscheint. Jeder schon gesetzte Punkt heißt genau wie vorher, und kann ein Gerät kein
+WebGL, springt still das alte Bild ein. Dazu: Einträge, die der Server ablehnt, werden nicht mehr endlos neu geschickt,
+sondern ordentlich geparkt – zum Ansehen, erneut Versuchen oder Löschen. Und im PDF steht keine Überschrift mehr allein
+unten auf der Seite. Hübsch? **NÖ – bildschön!**
+
+**14.12.2026 – Coole Sachen! 😎**
+Wirkt mein Medikament? Das Tagebuch zählt jetzt nach, wie der Schmerz vorher und nachher war – als Zählung, nicht als Urteil.
+Es zeigt Muster zwischen Auslösern und Schmerz, einen Monatskalender mit Farbkästchen und einen Bericht „seit dem letzten
+Arzttermin“. Die Handy-Erinnerung meldet sich nicht, wenn heute schon eingetragen ist, und die Leiste unten hat eine
+gleitende Pille. Ein bisschen besser? **NÖ – richtig cool!**
+
 **10.12.2026 – Panzerschrank-Update! 🔐**
 Ein ganzes Prüf-Team hat das Tagebuch auf links gedreht: Die Handy-App speichert jetzt absturzsicher – selbst wenn
 der Akku mitten im Speichern stirbt, ist nichts weg. Nach langer Zeit ohne Netz gleicht sich alles in kleinen Portionen ab

@@ -35,6 +35,7 @@ der EUPL-1.2 zusammen benutzt werden dürfen. Der Lizenztext liegt jeweils im ge
 | d3-delaunay (mit delaunator) | Körperflächen lückenlos aufteilen | ISC |
 | robust-predicates (von delaunator benutzt) | Rechengenauigkeit | Unlicense |
 | polygon-clipping (mit splaytree) | Flächen zusammenfügen/zuschneiden | MIT |
+| three (mit @types/three nur zum Entwickeln) | 3D-Kopfmodell (WebGL) | MIT |
 | sharp | Android-Symbole erzeugen (nur beim Bauen) | Apache-2.0 |
 | playwright-core | Browser-Tests (nur Tests) | Apache-2.0 |
 

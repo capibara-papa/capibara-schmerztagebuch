@@ -22,3 +22,4 @@ dist-allein/
 !github_bilder/*.png
 assets/icon-vorschau-512.png
 !test/namen-vorher.json
+!test/report-auswertung.json

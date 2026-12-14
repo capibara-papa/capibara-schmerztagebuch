@@ -111,6 +111,9 @@ function maskieren(bytes: number[]): number[] {
   return aus;
 }
 
+/** Ein Monat für den Monatskalender (versatz = leere Felder vor dem 1., Montag = 0) */
+interface Monat { titel: string; versatz: number; tage: { tag: number; farbe: string }[] }
+
 interface Einstellungen {
   breite?: number;      // Seitenbreite in Punkt (A4: 595)
   hoehe?: number;       // Seitenhöhe in Punkt (A4: 842)
@@ -127,6 +130,7 @@ export class Pdf {
   private seiten: string[] = [];     // fertige Inhaltsströme
   private strom = '';                // Inhaltsstrom der laufenden Seite
   private y: number;                 // aktuelle Schreibhöhe (von oben gemessen)
+  private kopfEnde = -1;             // Schreibhöhe direkt nach der letzten Überschrift
 
   constructor(e: Einstellungen = {}) {
     this.bw = e.breite ?? 595;
@@ -159,8 +163,13 @@ export class Pdf {
     this.strom += `${grau} ${grau} ${grau} rg ${x.toFixed(2)} ${(this.bh - y - h).toFixed(2)} ${w.toFixed(2)} ${h.toFixed(2)} re f\n`;
   }
 
+  /** Höchste Inhaltshöhe, die auf eine leere Seite passt */
+  private get seitenHoehe(): number { return this.bh - 2 * this.rand - 20; }
+
   /** Platz prüfen und bei Bedarf eine neue Seite beginnen */
   private platz(hoehe: number) {
+    // Höher als eine ganze Seite und direkt nach einer Überschrift: hier anfangen, sonst stünde sie allein
+    if (hoehe > this.seitenHoehe && this.y === this.kopfEnde) return;
     if (this.y + hoehe > this.bh - this.rand - 20) this.neueSeite();
   }
 
@@ -173,18 +182,26 @@ export class Pdf {
 
   // ---------- Inhalte ----------
 
-  /** Überschrift (Ebene 1 = Titel, 2 = Abschnitt, 3 = Unterabschnitt) */
-  ueberschrift(text: string, ebene: 1 | 2 | 3 = 2) {
+  /**
+   * Überschrift (Ebene 1 = Titel, 2 = Abschnitt, 3 = Unterabschnitt).
+   * `nachher` = Platz, den der folgende Inhalt mindestens braucht (Standard ≈ 3 Textzeilen),
+   * damit die Überschrift nie allein unten auf der Seite steht.
+   */
+  ueberschrift(text: string, ebene: 1 | 2 | 3 = 2, nachher = 40) {
     const groesse = ebene === 1 ? 17 : ebene === 2 ? 13 : 11;
     const vorher = ebene === 1 ? 0 : ebene === 2 ? 16 : 10;
-    this.platz(vorher + groesse + 10);
+    // Erst umbrechen, damit auch eine zweite Zeile der Überschrift mitgerechnet wird
+    const zeilen = umbrechen(text, this.nutzbreite, groesse, true);
+    // Höchstens eine ganze Seite reservieren – sonst würde zu hoher Folgeinhalt nie passen
+    this.platz(Math.min(vorher + zeilen.length * groesse + 10 + Math.max(0, nachher), this.seitenHoehe));
     this.y += vorher;
-    for (const z of umbrechen(text, this.nutzbreite, groesse, true)) {
+    for (const z of zeilen) {
       this.y += groesse;
       this.zeile(this.rand, this.y, z, groesse, true);
     }
     if (ebene <= 2) { this.y += 4; this.strich(this.rand, this.y, this.bw - this.rand, this.y, ebene === 1 ? 1 : 0.5, ebene === 1 ? 0.4 : 0.75); }
     this.y += 6;
+    this.kopfEnde = this.y;
   }
 
   /** Fließtext */
@@ -228,7 +245,7 @@ export class Pdf {
       // Der Kopf darf umbrechen, damit keine Spaltenüberschrift abgeschnitten wird
       const kopfTeile = kopf.map((k, i) => umbrechen(k, breiten[i] - 2 * polster, groesse, true));
       const h = Math.max(...kopfTeile.map((t) => t.length)) * groesse * 1.3 + 5;
-      this.platz(h + groesse * 2.6);
+      this.platz(this.tabellenPlatz(kopf, anteile, groesse));
       this.flaeche(this.rand, this.y, this.nutzbreite, h);
       for (const [i, t] of kopfTeile.entries()) {
         for (const [j, z] of t.entries()) {
@@ -256,6 +273,18 @@ export class Pdf {
     this.y += 10;
   }
 
+  /** Platzbedarf von Tabellenkopf + etwa 2 Zeilen – auch für ueberschrift(…, nachher) */
+  tabellenPlatz(kopf: string[], anteile: number[], groesse = 8.5): number {
+    const zeilen = kopf.map((k, i) => umbrechen(k, (this.nutzbreite * anteile[i]) / 100 - 8, groesse, true).length);
+    return Math.max(...zeilen) * groesse * 1.3 + 5 + groesse * 2.6;
+  }
+
+  /** Platzbedarf einer Kurve samt Zeichenerklärung – auch für ueberschrift(…, nachher) */
+  kurvenPlatz(reihen: Reihe[], hoehe = 150): number {
+    const n = reihen.filter((r) => r.punkte.length).length;
+    return n ? hoehe + Math.ceil(n / 3) * 12 + 16 : 20;   // ohne Werte nur der Hinweistext
+  }
+
   /**
    * Eine Verlaufskurve zeichnen – dieselbe Rechnung wie auf dem Bildschirm (lib/diagramm.ts),
    * damit Papier und Bildschirm übereinstimmen.
@@ -264,8 +293,7 @@ export class Pdf {
     const voll = reihen.filter((r) => r.punkte.length);
     if (!voll.length) { this.absatz('Keine Werte im Zeitraum.', { groesse: 9, grau: 0.4 }); return; }
     const hoehe = o.hoehe ?? 150;
-    const zeichen = Math.ceil(voll.length / 3) * 12 + 6;      // Platz für die Zeichenerklärung
-    this.platz(hoehe + zeichen + 10);
+    this.platz(this.kurvenPlatz(voll, hoehe));                // Diagramm + Zeichenerklärung
     const b = diagramm(voll, this.nutzbreite, hoehe, { von: o.von, bis: o.bis, rand: { links: 22, rechts: 6, oben: 6, unten: 16 } });
     const ox = this.rand, oy = this.y;
 
@@ -331,6 +359,42 @@ export class Pdf {
       zeilen[i].forEach((z, j) => this.zeile(x + (w - textBreite(z, schrift)) / 2, this.y + h + 7 + j * (schrift + 1.5), z, schrift, false, 0.25));
     });
     this.y += h + textHoehe + 10;
+  }
+
+  /**
+   * Monatskalender (14.12.2026): je Monat ein Raster Mo–So, je Tag ein farbiges Kästchen mit der Tageszahl.
+   * Drei Monate nebeneinander; versatz = leere Felder vor dem 1. (Montag = 0). Farben gibt der Aufrufer vor (wie bei skala()).
+   */
+  monate(liste: Monat[]) {
+    const jeZeile = 3, luecke = 14, spalt = 2;
+    const w = (this.nutzbreite - luecke * (jeZeile - 1)) / jeZeile, kw = (w - spalt * 6) / 7;
+    for (let i = 0; i < liste.length; i += jeZeile) {
+      const reihe = liste.slice(i, i + jeZeile);
+      const hoehe = this.monatePlatz(reihe) - 8;
+      this.platz(hoehe + 8);
+      const oben = this.y;
+      reihe.forEach((m, s) => {
+        const x0 = this.rand + s * (w + luecke);
+        this.zeile(x0, oben + 10, m.titel, 9, true);
+        // Kopfzeile mit den Wochentagen
+        ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'].forEach((t, j) => this.zeile(x0 + j * (kw + spalt) + 1, oben + 21, t, 6.5, false, 0.4));
+        m.tage.forEach((t, j) => {
+          const kh = kw * 0.72, n = m.versatz + j, x = x0 + (n % 7) * (kw + spalt), y = oben + 25 + Math.floor(n / 7) * (kh + spalt);
+          const [r, g, bl] = farbeVon(t.farbe);
+          this.strom += `${r} ${g} ${bl} rg ${x.toFixed(2)} ${(this.bh - y - kh).toFixed(2)} ${kw.toFixed(2)} ${kh.toFixed(2)} re f\n`;
+          this.zeile(x + 1.5, y + 6, String(t.tag), 5.5, false, 0.15);
+        });
+      });
+      this.y = oben + hoehe + 8;
+    }
+  }
+
+  /** Platzbedarf der ersten Monatsreihe (3 Monate) – auch für ueberschrift(…, nachher) */
+  monatePlatz(liste: Monat[]): number {
+    if (!liste.length) return 0;
+    const kh = ((this.nutzbreite - 28) / 3 - 12) / 7 * 0.72;   // Kästchenhöhe wie in monate()
+    const wochen = Math.max(...liste.slice(0, 3).map((m) => Math.ceil((m.versatz + m.tage.length) / 7)));
+    return 26 + wochen * (kh + 2) + 8;
   }
 
   /**

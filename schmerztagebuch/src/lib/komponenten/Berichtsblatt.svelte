@@ -9,7 +9,9 @@
   import { TREND_TEXT, komma } from '../daten/kurzfassung';
   import { datumText, uhrText, zeitText } from '../daten/zeit';
   import { WARNZEICHEN, BEREICH_VON } from './Begleitung.svelte';
-  import { SKALEN, haeufigText, kennzahlen, fotoText, type BerichtDaten } from '../bericht-pdf';
+  import { SKALEN, haeufigText, kennzahlen, fotoText, HINWEIS_WIRKUNG, HINWEIS_MUSTER, HINWEIS_KALENDER, type BerichtDaten } from '../bericht-pdf';
+  import { monatsTitel } from '../bericht-auswertung';
+  import Monatskalender from './Monatskalender.svelte';
   import type { VitalTeil } from '../vital-teile';
   import Verlaufskurve from './Verlaufskurve.svelte';
   import { auswahl } from '../reportauswahl.svelte';
@@ -43,7 +45,7 @@
   {#if d.zeigen.kurz}
     <section class="blick">
       <h2>Auf einen Blick</h2>
-      <p>Einträge an <strong>{d.tageMitEintrag}</strong> Tagen im Zeitraum.{#if d.befinden.length}
+      <p>Einträge an <strong>{d.tageMitEintrag}</strong> Tagen im Zeitraum.{#if d.befinden.length}{' '}
         Befinden im Schnitt: geistig <strong>{d.befSchnitt('geistig')}</strong>, körperlich <strong>{d.befSchnitt('koerperlich')}</strong>.{/if}</p>
       {#if d.trendZeilen.length}
         <table>
@@ -137,6 +139,16 @@
       {#if d.zeigen.befinden}
         <Verlaufskurve reihen={d.kurvenBefinden} von={d.kurveVon} titel="Befinden (geistig und körperlich)" hoehe={180} />
       {/if}
+      <!-- Monatskalender: stärkster Schmerz je Tag (höchstens 6 Monate) -->
+      {#if d.auswertung.kalender.length}
+        <h3>Schmerz je Tag (Monatskalender)</h3>
+        <div class="kalender">
+          {#each d.auswertung.kalender as m (m.jahr * 12 + m.monat0)}
+            <Monatskalender tage={m.tage} titel={monatsTitel(m.jahr, m.monat0)} jahr={m.jahr} monat0={m.monat0} />
+          {/each}
+        </div>
+        <p class="hinweis">{HINWEIS_KALENDER}</p>
+      {/if}
     </section>
   {/if}
 
@@ -154,6 +166,39 @@
           {/each}
         </tbody>
       </table>
+    </section>
+  {/if}
+
+  <!-- Schmerz vor und nach Medikamenten: nur Zählung, keine Bewertung -->
+  {#if d.zeigen.medikamente && d.auswertung.wirkung.length}
+    <section class="wirkung">
+      <h2>Schmerz vor und nach Medikamenten</h2>
+      <table>
+        <thead><tr><th>Medikament</th><th>Einnahmen mit Wert vorher und nachher</th><th>Ø vorher</th><th>Ø nachher</th><th>danach niedriger / gleich / höher</th></tr></thead>
+        <tbody>
+          {#each d.auswertung.wirkung as w (w.name)}
+            <tr><td><strong>{w.name}</strong></td><td>{w.paare}</td><td>{komma(w.vorher)}</td><td>{komma(w.nachher)}</td>
+              <td>{w.niedriger} / {w.gleich} / {w.hoeher}</td></tr>
+          {/each}
+        </tbody>
+      </table>
+      <p class="hinweis">{HINWEIS_WIRKUNG}</p>
+    </section>
+  {/if}
+
+  <!-- Auslöser: Tage mit und ohne Merkmal – Zusammenhang, kein Beweis -->
+  {#if d.zeigen.ausloeser && d.auswertung.muster.length}
+    <section class="muster">
+      <h2>Auslöser: Tage mit und ohne</h2>
+      <table>
+        <thead><tr><th>Auslöser</th><th>Tage mit</th><th>Ø stärkster Schmerz an Tagen mit</th><th>Tage ohne</th><th>Ø stärkster Schmerz an Tagen ohne</th></tr></thead>
+        <tbody>
+          {#each d.auswertung.muster as m (m.merkmal)}
+            <tr><td><strong>{m.merkmal}</strong></td><td>{m.mitTage}</td><td>{komma(m.mitSchnitt)}</td><td>{m.ohneTage}</td><td>{komma(m.ohneSchnitt)}</td></tr>
+          {/each}
+        </tbody>
+      </table>
+      <p class="hinweis">{HINWEIS_MUSTER}</p>
     </section>
   {/if}
 
@@ -264,6 +309,10 @@
   th, td { border: 1px solid #bbb; padding: 3px 6px; text-align: left; vertical-align: top; }
   th { background: #eee; }
   tr { break-inside: avoid; }
+  /* Wirkung/Muster (14.12.2026): Wörter nicht mitten drin abbrechen (Seite erlaubt sonst Umbruch überall),
+     nur echte Silbentrennung; notfalls seitlich wischen statt über den Rand ragen */
+  .wirkung th, .wirkung td, .muster th, .muster td { word-break: normal; overflow-wrap: normal; hyphens: auto; }
+  @media screen { .wirkung, .muster { overflow-x: auto; } }
   footer { margin-top: 20px; font-size: 8.5pt; color: #555; }
   @media print {
     .bericht { max-width: none; padding: 0; }
@@ -276,4 +325,10 @@
   .skala small { font-size: 7.5pt; line-height: 1.15; color: #333; }
   /* Diabetes & Blutdruck im Report (22.11.2026) */
   .vitalbericht table { width: 100%; }
+  /* Monatskalender (14.12.2026): nebeneinander, auf dem weißen Blatt immer dunkle Schrift; Farben auch im Ausdruck */
+  .kalender { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); align-items: start; gap: 14px; margin: 6px 0;
+    --text: #111; --leise: #555; }
+  .kalender :global(.tag) { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .kalender :global(.monat) { break-inside: avoid; }
+  @media print { .kalender :global(.frage), .kalender :global(.erklaerung) { display: none; } }
 </style>

@@ -260,20 +260,23 @@
     list-style: none; cursor: pointer; min-height: 52px; display: flex; align-items: center; justify-content: center; gap: 8px;
     font-weight: 600; padding: 0 16px; border-radius: 16px;
   }
+  /* 14.12.2026 (U7): Themen-Zeile als Raster – Emoji links, Text mittig, Pfeil rechts */
+  .gruppe > summary { display: grid; grid-template-columns: 32px 1fr 24px; }
   .gruppe summary::-webkit-details-marker { display: none; }
-  .gruppe summary::after { content: '▸'; color: var(--leise); margin-left: 4px; }
-  .gruppe[open] summary::after { content: '▾'; }
+  /* Pfeil dreht beim Aufklappen um 90° (nur transform, Reduzierte Bewegung greift global in app.css) */
+  .gruppe > summary::after, .teil > summary::after {
+    content: '▸'; color: var(--leise); justify-self: center; transition: transform 180ms ease;
+  }
+  .gruppe[open] > summary::after, .teil[open] > summary::after { transform: rotate(90deg); }
   .gruppe[open] summary { border-bottom: 1px solid color-mix(in srgb, var(--leise) 18%, transparent); border-radius: 16px 16px 0 0; }
   .gruppe summary:focus-visible { outline: 3px solid var(--blau); outline-offset: 2px; }
   .gruppe-inhalt { display: grid; gap: 10px; padding: 12px; grid-template-columns: minmax(0, 1fr); }
   .gruppe { min-width: 0; scroll-margin-top: 12px; }
   /* Teile innerhalb von „Ich & Einstellungen“ (23.11.2026) */
   .teil { border-radius: 14px; background: color-mix(in srgb, var(--hintergrund) 55%, var(--karte)); min-width: 0; scroll-margin-top: 12px; }
-  .teil > summary { list-style: none; cursor: pointer; min-height: 50px; display: flex; align-items: center; justify-content: center; gap: 8px;
+  .teil > summary { list-style: none; cursor: pointer; min-height: 50px; display: grid; grid-template-columns: 32px 1fr 24px; align-items: center; justify-content: center; gap: 8px;
     font-weight: 600; padding: 0 14px; border-radius: 14px; }
   .teil > summary::-webkit-details-marker { display: none; }
-  .teil > summary::after { content: '▸'; color: var(--leise); margin-left: 4px; }
-  .teil[open] > summary::after { content: '▾'; }
   .teil > summary:focus-visible { outline: 3px solid var(--blau); outline-offset: 2px; }
   .teil-inhalt { display: grid; gap: 10px; padding: 4px 10px 12px; grid-template-columns: minmax(0, 1fr); }
   .zwischentitel { margin: 8px 0 0; font-size: 1rem; text-align: center; color: var(--leise); }

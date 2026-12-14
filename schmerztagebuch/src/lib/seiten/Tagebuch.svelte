@@ -322,11 +322,13 @@
   /* Eine Buchseite */
   .papier {
     /* 23.11.2026 („das Buch größer“): füllt die Höhe bis zur Leiste – Kopf, Blätter-Knöpfe und Leiste abgezogen */
-    flex: 1 1 0; min-width: 0; min-height: max(440px, calc(100dvh - 330px)); padding: 26px 26px 42px; position: relative;
+    /* 14.12.2026 (U8): höchstens 60 % der Bildschirmhöhe, sonst so hoch wie der Inhalt; mehr Text scrollt im Blatt */
+    flex: 1 1 0; min-width: 0; min-height: min(60vh, 260px); max-height: 60vh; overflow-y: auto; padding: 26px 26px 42px; position: relative;
     background: var(--papier); color: var(--text);
     /* Feine Linien wie auf Schreibpapier */
     background-image: repeating-linear-gradient(to bottom, transparent 0 29px, var(--linie) 29px 30px);
     background-position: 0 56px;
+    background-attachment: local; /* Linien wandern beim Scrollen im Blatt mit dem Text */
     font-family: Georgia, 'Iowan Old Style', 'Palatino Linotype', 'Book Antiqua', serif;
     line-height: 30px;
   }
@@ -371,7 +373,20 @@
   .nr { flex: 0 0 auto; color: var(--leise); font-size: 0.9rem; }
 
   /* ---------- Blättern ---------- */
-  .blaetterleiste { display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap; }
+  /* 14.12.2026 (U8): Blätter-Knöpfe bleiben unten sichtbar, mit Abstand über der Handy-Leiste.
+     Leistenhöhe aus app.css/Navigation.svelte: 6 px + 56 px Knopf + 6 px Innenabstand + 1 px Rand = 69 px */
+  .tagebuch { --leiste-hoehe: 69px; }
+  .blaetterleiste { display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap;
+                    position: sticky; bottom: calc(var(--leiste-hoehe) + env(safe-area-inset-bottom)); z-index: 1;
+                    padding: 6px 0; background: transparent; pointer-events: none; }
+  /* Kein heller Streifen über dem Buch: die Leiste selbst bleibt durchsichtig, nur Knöpfe und Seitenangabe
+     haben eine eigene Fläche in Kartenfarbe (Klicks gehen nur an die Knöpfe, nicht an die leere Leiste) */
+  .blaetterleiste > * { pointer-events: auto; }
+  .blaetterleiste .blatt-knopf { background: var(--karte); }
+  .blaetterleiste .stand { background: var(--karte); border-radius: 999px; padding: 4px 12px;
+                           box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12); }
+  /* Computer/Tablet quer: Leiste links, unten nichts abzuziehen */
+  @media (min-width: 700px) and (orientation: landscape) { .tagebuch { --leiste-hoehe: 0px; } }
   .blatt-knopf {
     min-width: 56px; min-height: 52px; border-radius: 14px; font-size: 1.5rem; line-height: 1; cursor: pointer;
     color: var(--blau); background: transparent; border: 1.5px solid var(--blau);
@@ -407,6 +422,6 @@
   /* Am Handy etwas schmaler, damit das Papier nicht zu eng wird */
   @media (max-width: 480px) {
     .buch { padding: 8px; }
-    .papier { padding: 18px 16px 38px; min-height: max(380px, calc(100dvh - 320px)); }
+    .papier { padding: 18px 16px 38px; }
   }
 </style>

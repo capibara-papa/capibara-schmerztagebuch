@@ -173,4 +173,8 @@
   .name { font-size: 1.3rem; font-weight: 500; margin: 0; min-height: 1.6em; text-align: center; }
   .tipp { margin: 0; text-align: center; color: var(--leise); font-size: 0.9rem; }
   .klein { font-size: 0.8rem; }
+  /* Getippte Stelle pulsiert kurz (Figur und Detailansichten): nur transform, um die eigene Mitte der Stelle.
+     Bei „weniger Bewegung“ schaltet app.css die Animation global ab. */
+  .kg :global(svg .z.an) { transform-box: fill-box; transform-origin: center; animation: kg-stellen-puls 180ms ease-out; }
+  @keyframes kg-stellen-puls { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
 </style>

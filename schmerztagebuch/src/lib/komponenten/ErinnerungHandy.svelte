@@ -6,12 +6,22 @@
 <script lang="ts">
   import { einstellungen, speichern } from '../einstellungen.svelte';
   import { erinnerungPlanen, erinnerungProbe } from '../allein/erinnerung';
+  import { heuteSchonEingetragen, geplantBis } from '../allein/erinnerung-termine';
+  import { befindlichkeiten } from '../daten/speicher.svelte';
 
   let meldung = $state('');
 
+  // Bis wann Erinnerungen geplant sind (letzte Meldung); danach muss die App einmal geöffnet werden
+  const bisText = $derived.by(() => {
+    if (!einstellungen.erinnerung.aktiv) return '';
+    const bis = geplantBis(new Date(), einstellungen.erinnerung.uhrzeit, heuteSchonEingetragen(befindlichkeiten));
+    return bis ? bis.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit', year: 'numeric' }) : '';
+  });
+
   async function anwenden() {
     speichern();
-    meldung = (await erinnerungPlanen(einstellungen.erinnerung.aktiv, einstellungen.erinnerung.uhrzeit))
+    meldung = (await erinnerungPlanen(einstellungen.erinnerung.aktiv, einstellungen.erinnerung.uhrzeit,
+      heuteSchonEingetragen(befindlichkeiten))) // heute schon eingetragen → heutiger Termin entfällt
       ?? (einstellungen.erinnerung.aktiv ? `✓ Jeden Tag um ${einstellungen.erinnerung.uhrzeit} Uhr.` : '');
   }
   async function probe() {
@@ -25,10 +35,11 @@
     <button class:gewaehlt={einstellungen.erinnerung.aktiv} onclick={() => { einstellungen.erinnerung.aktiv = true; anwenden(); }}>An</button>
     <button class:gewaehlt={!einstellungen.erinnerung.aktiv} onclick={() => { einstellungen.erinnerung.aktiv = false; anwenden(); }}>Aus</button>
   </div>
-  <p class="leise klein">Das Handy meldet sich jeden Tag zur gewählten Uhrzeit. Die Nachricht enthält keine Gesundheitsdaten.</p>
+  <p class="leise klein">Das Handy meldet sich jeden Tag zur gewählten Uhrzeit. Die Nachricht enthält keine Gesundheitsdaten.<br />Fällt aus, wenn du heute schon eingetragen hast.</p>
   {#if einstellungen.erinnerung.aktiv}
     <label>Uhrzeit <input type="time" bind:value={einstellungen.erinnerung.uhrzeit} onchange={anwenden} /></label>
     <button class="zweit" onclick={probe}>Probe</button>
+    {#if bisText}<p class="leise klein">Geplant bis {bisText} – öffne die App ab und zu, dann geht es weiter.</p>{/if}
   {/if}
   {#if meldung}<p role="status">{meldung}</p>{/if}
 </div>

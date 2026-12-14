@@ -19,6 +19,7 @@ import { anamnese, gewichte } from '../anamnese.svelte';
 import { entwurf, heute } from '../entwurf.svelte';
 import { uuid } from '../uuid';
 import { inPakete } from './pakete';
+import { ABGELEHNT, istFest, parken, geparkte, finden, entfernen } from './nicht-uebertragbar';
 
 // ---------- Datentypen der Oberfläche ----------
 export interface Befindlichkeit {
@@ -116,6 +117,7 @@ export const speicherStand = $state({
   offen: 0,         // Einträge, die noch nicht beim Heimserver angekommen sind
   fehler: '',       // letzte Fehlermeldung beim Übertragen
   offline: false,   // Heimserver gerade nicht erreichbar
+  nichtUebertragbar: 0, // dauerhaft abgelehnte Einträge (nicht-uebertragbar.ts)
 });
 
 // ---------- Warteschlange auf dem Gerät ----------
@@ -168,6 +170,7 @@ export async function laden(): Promise<void> {
   aufbauen();
   speicherStand.geladen = true;
   speicherStand.offen = warteschlange().length;
+  zaehleGeparkte();
   await senden();
 }
 
@@ -369,8 +372,7 @@ export function alsIrrtuemlichMarkieren(id: string, grund: string): void {
 let sendetGerade = false;
 let nochmal = false; // während des Sendens kam ein neuer Eintrag dazu
 type Nutzdaten = Pick<Roh, 'id' | 'art' | 'ereignis' | 'eingabe' | 'ersetzt' | 'inhalt'>;
-/** Antworttext des Servers bei HTTP 400 (zu viele Einträge / zu groß, server/daten.go) */
-const ABGELEHNT = 'Ungültige Anfrage.';
+// ABGELEHNT (Antworttext bei HTTP 400, server/daten.go) steht jetzt in nicht-uebertragbar.ts
 
 /**
  * Schickt alle wartenden Einträge an den Pi (bereits angekommene werden erkannt).
@@ -408,7 +410,7 @@ export async function senden(): Promise<void> {
 /**
  * Schickt ein Paket; angenommene Einträge verlassen sofort die Warteschlange.
  * Lehnt der Server das ganze Paket ab (HTTP 400), wird es halbiert, bis einzelne Einträge übrig sind –
- * ein abgelehnter Einzeleintrag bleibt in der Warteschlange, die übrigen kommen trotzdem an.
+ * ein abgelehnter Einzeleintrag wird geparkt (nicht-uebertragbar.ts), die übrigen kommen trotzdem an.
  * Netzfehler werden weitergereicht (= Abbruch, später erneut versuchen).
  */
 async function paketSenden(paket: Nutzdaten[], versucht: Set<string>, abgelehnt: string[]): Promise<void> {
@@ -425,12 +427,38 @@ async function paketSenden(paket: Nutzdaten[], versucht: Set<string>, abgelehnt:
     }
     versucht.add(paket[0].id);
     abgelehnt.push(ABGELEHNT);
+    ablegen({ [paket[0].id]: ABGELEHNT });
     return;
   }
   for (const e of paket) versucht.add(e.id); // auch ohne Antwort zur Kennung: kein Endlos-Senden
   const angekommen = new Set(Object.entries(r.ergebnis).filter(([, s]) => s === 'gespeichert' || s === 'bereits vorhanden').map(([id]) => id));
   for (const [id, s] of Object.entries(r.ergebnis)) if (!angekommen.has(id)) abgelehnt.push(s);
+  ablegen(Object.fromEntries(Object.entries(r.ergebnis).filter(([, s]) => istFest(s)))); // nur dauerhafte Gründe
   setzeWarteschlange(warteschlange().filter((e) => !angekommen.has(e.id)));
+}
+
+// ---------- Dauerhaft abgelehnte Einträge (nicht-uebertragbar.ts) ----------
+const zaehleGeparkte = () => { speicherStand.nichtUebertragbar = geparkte(sitzung.benutzer?.id).length; };
+/** Parken – und NUR sicher Geparktes aus der Warteschlange nehmen (Speicher voll → bleibt in der Warteschlange) */
+function ablegen(gruende: Record<string, string>): void {
+  const weg = parken(warteschlange().filter((e) => e.id in gruende).map((eintrag) => ({ eintrag, grund: gruende[eintrag.id] })));
+  if (weg.size) setzeWarteschlange(warteschlange().filter((e) => !weg.has(e.id)));
+  zaehleGeparkte();
+}
+/** „Erneut versuchen“: erst zurück in die Warteschlange, dann aus der Ablage nehmen */
+export function erneutVersuchen(id: string): void {
+  const g = finden(id);
+  if (!g) return;
+  setzeWarteschlange([...warteschlange().filter((e) => e.id !== id), g.eintrag]);
+  if (warteschlange().some((e) => e.id === id)) entfernen(id);
+  zaehleGeparkte();
+  void senden();
+}
+/** „Löschen“ (nur nach Rückfrage in der Oberfläche): aus Ablage und Anzeige nehmen */
+export function geparktLoeschen(id: string): void {
+  const i = alleEintraege.findIndex((e) => e.id === id);
+  if (entfernen(id) && i >= 0) { alleEintraege.splice(i, 1); aufbauen(); }
+  zaehleGeparkte();
 }
 
 // Alle 30 Sekunden und beim Wiederkehren der Verbindung Wartendes erneut senden

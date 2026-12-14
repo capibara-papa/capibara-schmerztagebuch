@@ -28,7 +28,7 @@ for (const [fall, leer] of [['mit bekanntem Kopfschmerz', false], ['neues Konto 
   pruef(await knopf.isVisible(), 'Knopf „🧠 Kopfschmerzen“ sichtbar');
   await p.locator('.seite').screenshot({ path: `rundum/kopfknopf-${leer ? 'leer' : 'bekannt'}.png` });
   await knopf.click(); await p.waitForTimeout(900);
-  pruef(await p.locator('canvas').isVisible(), 'ein Tipp → 3D-Gehirn sichtbar');
+  pruef(await p.locator('canvas.k3d-gl, canvas.k3d-2d').first().isVisible(), 'ein Tipp → 3D-Gehirn sichtbar');
   pruef(await p.locator('h1', { hasText: /Kopf/ }).isVisible(), 'Überschrift: ' + (await p.locator('h1').first().innerText()));
   // Stärke 6 wählen und bis zum Ende speichern
   await p.locator('.schritt .regler button, .schritt .reihe button', { hasText: /^6$/ }).first().click(); await p.waitForTimeout(200);

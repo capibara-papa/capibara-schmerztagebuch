@@ -149,7 +149,8 @@
   }
   .z.beruehrt { fill: color-mix(in srgb, var(--akzent) 26%, transparent); stroke: var(--blau); stroke-width: 1.4; } /* auch Tastatur-Fokus */
   /* gewählt: weich gefüllt, ohne harte Kante */
-  .z.an { fill: color-mix(in srgb, var(--akzent) 85%, transparent); stroke: none; }
+  /* 14.12.2026: dazu eine zweite, halbdurchsichtige Akzent-Kontur als weicher Schein (statt teurem drop-shadow) */
+  .z.an { fill: color-mix(in srgb, var(--akzent) 85%, transparent); stroke: color-mix(in srgb, var(--akzent) 35%, transparent); stroke-width: 3.5; }
   /* Unsichtbare Trefferflächen über der Zeichnung */
   .treffer rect { fill: transparent; stroke: transparent; stroke-width: 0.8; cursor: pointer; }
   /* Fokus (Tastatur): kein Rahmen um das große Trefferfeld – die Stelle selbst leuchtet auf (beruehrt) */

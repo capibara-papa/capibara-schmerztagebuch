@@ -29,10 +29,10 @@ import (
 type PznAntwort struct {
 	Pzn       string `json:"pzn"`
 	Gefunden  bool   `json:"gefunden"`
-	Name      string `json:"name,omitempty"`      // z. B. „IBUFLAM akut 400 mg Filmtabletten“
-	Staerke   string `json:"staerke,omitempty"`   // z. B. „400 mg“ (aus dem Namen gelesen)
-	Quelle    string `json:"quelle,omitempty"`    // Adresse der Seite, von der der Name stammt
-	Suchseite string `json:"suchseite"`           // zum Selbst-Nachsehen im Browser
+	Name      string `json:"name,omitempty"`    // z. B. „IBUFLAM akut 400 mg Filmtabletten“
+	Staerke   string `json:"staerke,omitempty"` // z. B. „400 mg“ (aus dem Namen gelesen)
+	Quelle    string `json:"quelle,omitempty"`  // Adresse der Seite, von der der Name stammt
+	Suchseite string `json:"suchseite"`         // zum Selbst-Nachsehen im Browser
 	Abgerufen string `json:"abgerufen"`
 }
 

@@ -20,9 +20,11 @@ p.on('dialog', (d) => d.accept());
 await p.clock.install({ time: new Date('2026-11-01T08:00:00+01:00') });
 await p.goto(URL); await p.locator('nav.nav').waitFor();
 
-// Hallo: Knopf „Werte“ direkt neben „Zur Doku“
+// Hallo (seit 14.12.2026, U1): „Werte“ ist Zweitknopf UNTER „Zur Doku“, sichtbar und mittig darunter
 const kd = await p.getByRole('button', { name: /Zur Doku/ }).boundingBox(), kw = await p.getByRole('button', { name: /Werte: Blutzucker/ }).boundingBox();
-pruef(kd && kw && Math.abs(kd.y - kw.y) < 4 && kw.x > kd.x, 'Hallo: „🩸 + ❤️ + 💉 Werte“ steht in derselben Zeile neben „Zur Doku“');
+const mitte = (r) => r.x + r.width / 2;
+pruef(kd && kw && await p.getByRole('button', { name: /Werte: Blutzucker/ }).isVisible() && kw.y >= kd.y + kd.height - 1 && Math.abs(mitte(kw) - mitte(kd)) <= 2,
+  'Hallo: „💧❤️💉 Werte“ sichtbar, mittig unter „Zur Doku“');
 await p.getByRole('button', { name: /Werte: Blutzucker/ }).click(); await p.waitForTimeout(400);
 pruef(await p.locator('h1', { hasText: 'Diabetes & Blutdruck' }).isVisible(), 'Hallo → „🩸 + ❤️ + 💉 Werte“ öffnet den Bereich');
 await p.locator('nav.nav button', { hasText: 'Hallo' }).click(); await p.waitForTimeout(300);

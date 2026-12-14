@@ -60,8 +60,8 @@ func (s *Server) datenSpeichern(w http.ResponseWriter, r *http.Request) {
 		Eintraege []Eintrag `json:"eintraege"`
 	}
 	if err := lies(r, &anfrage); err != nil || len(anfrage.Eintraege) == 0 || len(anfrage.Eintraege) > 500 {
-		// Achtung: Genau dieser Text wird vom Frontend erkannt (src/lib/daten/speicher.svelte.ts,
-		// Konstante ABGELEHNT), um zu große Pakete zu halbieren – nicht ändern, ohne dort anzupassen.
+		// Achtung: Genau dieser Text wird vom Frontend erkannt (src/lib/daten/nicht-uebertragbar.ts,
+		// Konstante ABGELEHNT; genutzt in speicher.svelte.ts), um zu große Pakete zu halbieren – nicht ändern, ohne dort anzupassen.
 		fehler(w, 400, "Ungültige Anfrage.")
 		return
 	}

@@ -6,6 +6,7 @@
 <script lang="ts">
   import HilfeKnopf from '../komponenten/HilfeKnopf.svelte';
   import SicherungKarte from '../komponenten/SicherungKarte.svelte';
+  import WirkungFrage from '../komponenten/WirkungFrage.svelte';
   import { ALLEIN } from '../basis';
   import { anamnese } from '../anamnese.svelte';
   import { befindlichkeiten, schmerzEintraege } from '../daten/beispiel';
@@ -65,11 +66,14 @@
     {#if spruch.quelle}<cite>– {spruch.quelle}</cite>{/if}
   </blockquote>
 
-  <!-- Zwei Knöpfe nebeneinander: Doku und Werte -->
+  <!-- Rückfrage nach einer Einnahme (Paket D): „Wie ist der Schmerz jetzt?“ -->
+  <WirkungFrage {weiter} />
+
+  <!-- U1 (14.12.2026): EIN Hauptknopf „Zur Doku“ über die volle Breite, „Werte“ als Zweitknopf darunter -->
   <div class="knoepfe">
     <button class="haupt los" onclick={weiter}>✎ Zur Doku</button>
     {#if zuWerten && einstellungen.werteBereich !== false}
-      <button class="haupt los werte" onclick={zuWerten} aria-label="Werte: Blutzucker, Blutdruck, Insulin"><span aria-hidden="true">🩸 + ❤️ + 💉</span> Werte</button>
+      <button class="zweit los werte" onclick={zuWerten} aria-label="Werte: Blutzucker, Blutdruck, Insulin"><span aria-hidden="true">💧❤️💉</span> Werte</button>
     {/if}
   </div>
   <p class="leise klein">Eintragen, wie es dir geht – oder Blutzucker, Blutdruck und Insulin.</p>
@@ -82,7 +86,15 @@
   .hilfe-ecke-platz { position: absolute; top: 12px; right: 14px; z-index: 1; }
   @media (min-width: 700px) { .hilfe-ecke-platz { top: 24px; right: 28px; } }
   .begruessung { width: 100%; display: grid; gap: 6px; justify-items: center; padding: 28px 18px 22px; margin-top: 52px; }
-  .sonne { margin: 0; font-size: 2.4rem; line-height: 1; }
+  /* Begrüßung gleitet beim Öffnen 8 px hoch und blendet ein; Sonne dreht sich einmal leicht und bleibt so */
+  .begruessung { animation: hochgleiten 250ms ease-out both; }
+  @keyframes hochgleiten { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+  .sonne { margin: 0; font-size: 2.4rem; line-height: 1; display: inline-block; animation: sonnendreh 1.2s ease-out forwards; }
+  @keyframes sonnendreh { from { transform: rotate(0deg); } to { transform: rotate(20deg); } }
+  @media (prefers-reduced-motion: reduce) {
+    .begruessung { animation: none; }
+    .sonne { animation: none; transform: rotate(20deg); }
+  }
   h1 { margin: 0; font-size: 1.8rem; }
   @media (max-width: 480px) { h1 { font-size: 1.5rem; } }
   .datum { margin: 0; color: var(--leise); }
@@ -97,6 +109,8 @@
   .spruch cite { display: block; font-size: 0.85rem; color: var(--leise); margin-top: 4px; font-style: normal; }
   .los { min-height: 56px; min-width: min(100%, 280px); font-size: 1.1rem; border-radius: 16px; }
   .klein { margin: 0; font-size: 0.88rem; }
-  .knoepfe { display: flex; gap: 10px; justify-content: center; width: 100%; }
-  .knoepfe .los { flex: 1 1 0; min-width: 0; max-width: 240px; }
+  .knoepfe { display: flex; flex-direction: column; gap: 10px; width: 100%; }
+  .knoepfe .los { width: 100%; min-width: 0; height: 56px; white-space: nowrap; }
+  /* Zweitknopf „Werte“: Rand in Akzentfarbe, Hintergrund wie eine Karte */
+  .knoepfe .werte { border: 1.5px solid var(--akzent); background: var(--karte); color: var(--text); }
 </style>

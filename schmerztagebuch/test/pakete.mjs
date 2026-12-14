@@ -1,7 +1,8 @@
 // pakete.mjs – Abgleich nach langer Zeit ohne Verbindung (10.12.2026):
 // 1200 wartende Einträge + 1 übergroßer Eintrag (> 2 MB) liegen auf dem Gerät. Der Server (und die Attrappe)
 // nimmt je Anfrage höchstens 500 Einträge / 2 MB an. Erwartet: alle 1200 kommen in Paketen an,
-// der übergroße bleibt allein in der Warteschlange, nichts hängt fest. Eigener Testserver.
+// der übergroße wird geparkt (seit 14.12.2026: Ablage „nicht übertragbar“ statt ewig in der Warteschlange),
+// nichts hängt fest. Eigener Testserver.
 import { chromium } from 'playwright-core';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -31,7 +32,7 @@ await p.evaluate((w) => localStorage.setItem('stb-warteschlange', JSON.stringify
 await p.reload();
 
 const offen = () => p.evaluate(() => JSON.parse(localStorage.getItem('stb-warteschlange') ?? '[]').length);
-for (let i = 0; i < 100 && (await offen()) > 1; i++) await p.waitForTimeout(300);
+for (let i = 0; i < 100 && (await offen()) > 0; i++) await p.waitForTimeout(300);
 await p.waitForTimeout(500);
 
 const gespeichert = JSON.parse(fs.readFileSync(DATEI, 'utf-8'));
@@ -39,14 +40,16 @@ const ids = new Set(gespeichert.map((e) => e.id));
 pruef(warte.filter((e) => e !== riese).every((e) => ids.has(e.id)), `alle ${ANZAHL} Einträge sind angekommen (${gespeichert.length} gespeichert)`);
 pruef(!ids.has(riese.id), 'der übergroße Eintrag wurde abgelehnt');
 const rest = await p.evaluate(() => JSON.parse(localStorage.getItem('stb-warteschlange') ?? '[]'));
-pruef(rest.length === 1 && rest[0].id === riese.id, `Warteschlange danach nur noch der abgelehnte Eintrag (${rest.length} übrig)`);
+const park = await p.evaluate(() => JSON.parse(localStorage.getItem('stb-nicht-uebertragbar') ?? '[]'));
+pruef(rest.length === 0, `Warteschlange danach leer (${rest.length} übrig)`);
+pruef(park.length === 1 && park[0].eintrag.id === riese.id, `nur der abgelehnte Eintrag ist geparkt (${park.length})`);
 pruef(posts.length > 0 && Math.max(...posts) <= 200, `${posts.length} Sendungen, höchstens ${Math.max(...posts)} Einträge je Sendung`);
 pruef(!js.length, 'keine Skriptfehler' + (js.length ? ': ' + js.join(' | ') : ''));
 
-// Zweiter Durchgang: nach Neuladen wird nur der abgelehnte Eintrag erneut versucht, nichts doppelt
+// Zweiter Durchgang: nach Neuladen wird nichts mehr geschickt (der geparkte Eintrag wartet auf „Erneut versuchen“)
 posts.length = 0;
 await p.reload(); await p.waitForTimeout(2000);
-pruef(posts.length === 1 && posts[0] === 1, `nach Neuladen nur 1 Sendung mit 1 Eintrag (${posts.join(',')})`);
+pruef(posts.length === 0, `nach Neuladen keine Sendung (${posts.join(',')})`);
 pruef(JSON.parse(fs.readFileSync(DATEI, 'utf-8')).length === gespeichert.length, 'nichts doppelt gespeichert');
 
 await b.close(); server.kill();
