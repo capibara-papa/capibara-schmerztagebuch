@@ -104,7 +104,7 @@
           {@const s = istDunkel() ? d.dunkel : d.hell}
           <button class="design" class:gewaehlt={einstellungen.design === d.id} aria-pressed={einstellungen.design === d.id}
                   style="background:{s.hintergrund};color:{s.text}" onclick={() => setzen('design', d.id)}>
-            <i style="background:{s.akzent}" aria-hidden="true"></i>{d.id} · {d.name}
+            <i style="background:{s.akzent}" aria-hidden="true"></i>{d.id.length === 1 ? `${d.id} · ${d.name}` : d.name}
           </button>
         {/each}
       </div>

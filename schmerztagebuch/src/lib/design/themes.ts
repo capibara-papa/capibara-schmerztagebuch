@@ -1,4 +1,4 @@
-// themes.ts – die 9 Farbdesigns des SchmerzTageBuchs.
+// themes.ts – die 10 Farbdesigns des SchmerzTageBuchs.
 // Jedes Design hat eine helle und eine dunkle Fassung.
 // Die Werte werden als CSS-Variablen auf <html> gesetzt (siehe einstellungen.svelte.ts),
 // damit alle Komponenten dieselben Farben verwenden.
@@ -55,6 +55,10 @@ export const DESIGNS: Design[] = [
   { id: 'I', name: 'Minze und Himmel',
     hell: f('#ECF6F2', '#FAFDFC', '#29403A', '#687E78', '#86C24A', '#22362F', '#5F93BF'),
     dunkel: f('#141C1A', '#1F2A27', '#E3EFEB', '#97ABA5', '#ADDB78', '#141C1A', '#93BBDD') },
+  // Apple-Stil (17.12.2026): deckende, ruhige Flächen und Systemblau; Karten ohne Schatten (siehe app.css)
+  { id: 'APPLE', name: '🍎 Apple',
+    hell: f('#F2F2F7', '#FFFFFF', '#1C1C1E', '#6E6E73', '#0066CC', '#FFFFFF', '#0066CC'),
+    dunkel: f('#000000', '#1C1C1E', '#F5F5F7', '#98989F', '#0A84FF', '#000000', '#64D2FF') },
 ];
 
 /** Design anhand der Kennung finden, sonst das erste */

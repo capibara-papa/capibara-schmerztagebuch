@@ -11,7 +11,7 @@ export type Modus = 'system' | 'hell' | 'dunkel';
 
 export interface Einstellungen {
   eingerichtet: boolean;      // Ersteinrichtung abgeschlossen?
-  design: string;             // Kennung A–I
+  design: string;             // Kennung A–I oder APPLE
   modus: Modus;               // Hell-/Dunkelmodus
   farbstaerke: Farbstaerke;   // Reglerfarben sanft oder kräftig
   eingabeart: Eingabeart;     // Wie die Schmerzstärke eingestellt wird (Standard seit 18.11.2026: Antipp-Reihe)
@@ -92,6 +92,8 @@ export function farbenAnwenden(): void {
   wurzel.setProperty('--auf-akzent', satz.aufAkzent);
   wurzel.setProperty('--blau', satz.blau);
   document.documentElement.dataset.dunkel = istDunkel() ? 'ja' : 'nein';
+  // Kennung des Designs an <html>, damit app.css Formen je Design anpassen kann (z. B. Apple ohne Schatten)
+  document.documentElement.dataset.design = d.id;
   // Farbe der Browserleiste am Handy anpassen
   document.querySelector('meta[name="theme-color"]')?.setAttribute('content', satz.hintergrund);
   // Schriftgröße (alle Größen in rem wachsen mit) und hoher Kontrast

@@ -39,12 +39,21 @@ h2 { font-size: 1.15rem; font-weight: 500; margin: 18px 0 6px; }
 /* Karten: dezent abgerundet, feiner Schatten */
 .karte { background: var(--karte); border-radius: 18px; padding: 14px 16px; box-shadow: 0 1px 2px rgba(0,0,0,0.04), 0 4px 14px rgba(0,0,0,0.04); }
 [data-dunkel='ja'] .karte { box-shadow: none; }
+/* Design „Apple“: Gruppen wie bei iOS – flach ohne Schatten, Radius 12 px.
+   Im Dunklen eine feine Kante als Innenlinie (kein Rahmen, damit sich die Größe nicht ändert).
+   Ohne !important: „Hoher Kontrast“ (kontrast.css) gewinnt weiter. */
+[data-design='APPLE'] .karte { box-shadow: none; border-radius: 12px; }
+[data-design='APPLE'][data-dunkel='ja'] .karte { box-shadow: inset 0 0 0 1px #38383A; }
 
 /* Knöpfe – mindestens 48 px hoch */
 .haupt, .zweit { min-height: 52px; padding: 0 22px; border-radius: 14px; font-size: 1.05rem; cursor: pointer; font-weight: 500; }
 .haupt { background: var(--akzent); color: var(--auf-akzent); border: none; }
 .zweit { background: transparent; color: var(--blau); border: 1.5px solid var(--blau); }
 .haupt:active, .zweit:active { transform: scale(0.98); }
+/* Design „Apple“: Knöpfe mit 12 px Radius wie die Karten */
+[data-design='APPLE'] .haupt, [data-design='APPLE'] .zweit { border-radius: 12px; }
+/* Große Startknöpfe auf Hallo bringen eigene Rundung mit – :root macht die Apple-Regel stärker */
+:root[data-design='APPLE'] .los { border-radius: 12px; }
 .breit { width: 100%; }
 button:focus-visible { outline: 3px solid var(--blau); outline-offset: 2px; }
 

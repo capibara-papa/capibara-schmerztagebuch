@@ -109,6 +109,9 @@ Ohne die Datei funktioniert alles andere ganz normal.
 
 <img src="github_bilder/capi_guter_tag.png" align="right" width="140" alt="Capibara mit Schild „Guter Tag!“ und Sonne">
 
+**17.12.2026 – Ein Hauch Kalifornien! 🍎**
+Neues Farbdesign „Apple“ in Hell und Dunkel: ruhige Flächen, klares Systemblau, Karten ohne Schatten und sanft gerundete Ecken – im Dunklen tiefschwarz mit feinen Kanten. Alle Farben mit gut lesbarem Kontrast, und der Hoch-Kontrast-Modus hat weiter Vorrang. Nur ein neuer Anstrich? **NÖ – edel bis in die Ecken!**
+
 **14.12.2026 – Das Gehirn bekommt ein Upgrade! 🧠**
 Das drehbare 3D-Modell für Kopfschmerzen ist jetzt glatt und plastisch statt klötzchenhaft: mit Hirnwindungen, weichem Licht,
 einem Kleinhirn mit feinen Rillen und einer zarten, durchscheinenden Kopfhülle statt Drahtgitter. Gebaut mit three.js – aber

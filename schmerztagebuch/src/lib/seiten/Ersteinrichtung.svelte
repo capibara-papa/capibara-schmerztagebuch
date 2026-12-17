@@ -1,7 +1,7 @@
 <!--
   Ersteinrichtung.svelte – erscheint einmalig beim ersten Start.
   Schritt 0: kleine Anamnese (alles freiwillig, überspringbar)
-  Schritt 1: eines der 9 Farbdesigns
+  Schritt 1: eines der 10 Farbdesigns
   Schritt 2: Reglerfarben sanft oder kräftig
   Schritt 3: wie man die Schmerzstärke am liebsten einstellt (Regler, Scrollrad, Knöpfe)
   Alles ist später in „Mein Bereich“ änderbar.
@@ -52,7 +52,7 @@
               <span class="punkte" aria-hidden="true">
                 <i style="background:{s.karte}"></i><i style="background:{s.akzent}"></i><i style="background:{s.blau}"></i>
               </span>
-              <span>{d.id} · {d.name}</span>
+              <span>{d.id.length === 1 ? `${d.id} · ${d.name}` : d.name}</span><!-- Buchstaben-Designs mit Kennung, Apple nur mit Namen -->
             </button>
           {/each}
         </div>
